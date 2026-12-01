@@ -178,6 +178,13 @@
             android:textSize="12sp"
             android:textColor="@color/secondary_text" />
         <Button
+            android:id="@+id/autoBackupWebDav"
+            style="@style/Widget.CountAway.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/webdav_manage" />
+        <Button
             android:id="@+id/autoBackupNow"
             android:drawableStart="@drawable/ic_backup_save"
             android:drawablePadding="8dp"

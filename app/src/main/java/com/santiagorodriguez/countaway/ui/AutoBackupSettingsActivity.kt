@@ -43,7 +43,10 @@ class AutoBackupSettingsActivity : BaseActivity() {
 
         findViewById<View>(R.id.autoBackupBack).setOnClickListener { finish() }
         findViewById<Button>(R.id.autoBackupDefault).setOnClickListener { defaultDestination() }
-        findViewById<Button>(R.id.autoBackupChoose).setOnClickListener { chooseFolder(false) }\n        findViewById<Button>(R.id.autoBackupWebDav).setOnClickListener {\n            startActivity(Intent(this, WebDavBackupActivity::class.java))\n        }
+        findViewById<Button>(R.id.autoBackupChoose).setOnClickListener { chooseFolder(false) }
+        findViewById<Button>(R.id.autoBackupWebDav).setOnClickListener {
+            startActivity(Intent(this, WebDavBackupActivity::class.java))
+        }
         findViewById<Button>(R.id.autoBackupNow).setOnClickListener {
             startWork { AutoBackupEngine.backupNow(applicationContext) }
         }

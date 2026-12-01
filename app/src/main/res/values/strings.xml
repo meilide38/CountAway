@@ -192,4 +192,15 @@
     <string name="auto_backup_recover">Recover backup settings</string>
     <string name="auto_backup_recover_title">Reset backup settings?</string>
     <string name="auto_backup_recover_message">This turns off automatic backups and requires a new folder choice. Existing backup files will not be deleted.</string>
-    <string name="webdav_title">WebDAV backup</string>\n    <string name="webdav_description">Use your own WebDAV server. HTTPS is required. Your login is encrypted with Android Keystore. Android may delay background backups; changes are queued and checked at the system's earliest opportunity (periodic minimum 15 minutes).</string>\n    <string name="webdav_manage">Configure WebDAV backup</string>\n    <string name="webdav_url_hint">HTTPS WebDAV collection URL</string>\n    <string name="webdav_username">Username</string>\n    <string name="webdav_password">Password / app token</string>\n    <string name="webdav_save">Save and enable</string>\n    <string name="webdav_disable">Disable WebDAV</string>\n    <string name="webdav_saved">WebDAV settings saved.</string>\n    <string name="webdav_disabled">WebDAV backup disabled.</string>\n    <string name="webdav_invalid">Could not save. Check the HTTPS URL and credentials.</string>\n</resources>
+    <string name="webdav_title">WebDAV backup</string>
+    <string name="webdav_description">Use your own WebDAV server. HTTPS is required. Your login is encrypted with Android Keystore. Android may delay background backups; changes are queued and checked at the system's earliest opportunity (periodic minimum 15 minutes).</string>
+    <string name="webdav_manage">Configure WebDAV backup</string>
+    <string name="webdav_url_hint">HTTPS WebDAV collection URL</string>
+    <string name="webdav_username">Username</string>
+    <string name="webdav_password">Password / app token</string>
+    <string name="webdav_save">Save and enable</string>
+    <string name="webdav_disable">Disable WebDAV</string>
+    <string name="webdav_saved">WebDAV settings saved.</string>
+    <string name="webdav_disabled">WebDAV backup disabled.</string>
+    <string name="webdav_invalid">Could not save. Check the HTTPS URL and credentials.</string>
+</resources>

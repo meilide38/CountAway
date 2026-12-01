@@ -14,6 +14,7 @@ internal object AutoBackupScheduler {
 
     fun mutationCommitted(context: Context) {
         val app = context.applicationContext
+        runCatching { WebDavBackupScheduler.schedule(app) }
         runCatching {
             AutoBackupStore.update(app) { state ->
                 if (state.enabled) state.copy(
@@ -28,6 +29,7 @@ internal object AutoBackupScheduler {
 
     fun ensureScheduled(context: Context) {
         val app = context.applicationContext
+        runCatching { WebDavBackupScheduler.schedule(app) }
         val state = AutoBackupStore.read(app)
         val scheduler = app.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
         if (!state.enabled) {
