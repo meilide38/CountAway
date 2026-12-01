@@ -100,7 +100,7 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
 
     private fun open(url: String, method: String): HttpURLConnection {
         val parsed = runCatching { URL(url) }.getOrElse { throw WebDavException(Failure.CONFIG) }
-        if (parsed.protocol != "http" && parsed.protocol != "https") {
+        if (parsed.protocol != "https") {
             throw WebDavException(Failure.CONFIG)
         }
         if (parsed.host.isNullOrBlank()) throw WebDavException(Failure.CONFIG)

@@ -93,7 +93,7 @@ class WebDavSettingsActivity : BaseActivity() {
     private fun saveAndTest() {
         if (session.work.running) return
         val url = urlField.text.toString().trim()
-        if (!url.startsWith("https://") && !url.startsWith("http://")) {
+        if (!url.startsWith("https://")) {
             toast(R.string.webdav_error_config)
             return
         }
