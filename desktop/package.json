@@ -10,6 +10,11 @@
   },
   "license": "Apache-2.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/meilide38/CountAway.git"
+  },
+  "homepage": "https://github.com/meilide38/CountAway",
   "scripts": {
     "start": "electron .",
     "test": "node --test",
