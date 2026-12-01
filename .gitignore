@@ -10,3 +10,7 @@
 app/build/
 *.jks
 *.keystore
+
+# Windows desktop build outputs
+desktop/node_modules/
+desktop/src-tauri/target/
