@@ -16,6 +16,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: windows-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: windows-latest
@@ -30,6 +34,9 @@ jobs:
       - name: Install frontend dependencies
         working-directory: desktop
         run: npm install
+      - name: Validate desktop JavaScript
+        working-directory: desktop
+        run: node --check web/app.js
       - name: Build Windows installers
         working-directory: desktop
         run: npm run tauri -- build --target x86_64-pc-windows-msvc --bundles nsis,msi
