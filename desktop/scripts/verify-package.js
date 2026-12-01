@@ -36,7 +36,8 @@ if (missing.length > 0) {
 }
 
 for (const entry of required) {
-  const size = asar.statFile(target, entry.replace(/^\//, '')).size;
+  const relative = entry.replace(/^\//, '').split('/').join(path.sep);
+  const size = asar.statFile(target, relative).size;
   if (!size) {
     console.error(`empty file in package: ${entry}`);
     process.exit(1);
