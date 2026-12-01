@@ -1,0 +1,9 @@
+{
+  "$schema":"https://schema.tauri.app/config/2",
+  "productName":"CountAway",
+  "version":"1.0.0",
+  "identifier":"com.santiagorodriguez.countaway.desktop",
+  "build":{"frontendDist":"../web"},
+  "app":{"windows":[{"title":"CountAway","width":1040,"height":760,"minWidth":720,"minHeight":600,"center":true,"resizable":true}],"security":{"csp":"default-src 'self' asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' asset: data: blob:; script-src 'self'" }},
+  "bundle":{"active":true,"targets":["nsis","msi"],"shortDescription":"A simple offline date countdown app","longDescription":"Count down to future dates and count up from important days. Includes local JSON backup and restore.","category":"Productivity"}
+}

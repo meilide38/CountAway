@@ -1,0 +1,12 @@
+[package]
+name = "countaway"
+version = "1.0.0"
+description = "CountAway Windows desktop app"
+authors = ["CountAway contributors"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

@@ -1,0 +1,1 @@
+{"name":"countaway-windows","private":true,"version":"1.0.0","description":"CountAway Windows desktop app","scripts":{"tauri":"tauri","build":"tauri build"},"devDependencies":{"@tauri-apps/cli":"^2.0.0"}}
