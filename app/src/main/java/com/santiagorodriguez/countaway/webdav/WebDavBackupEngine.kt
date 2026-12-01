@@ -29,7 +29,7 @@ internal object WebDavBackupEngine {
         }
         val verifiedAt = System.currentTimeMillis()
         WebDavStore.update(app) {
-            it.copy(savedRevision = state.dirtyRevision, lastVerified = verifiedAt, lastError = null)
+            it.copy(savedRevision = state.dirtyRevision, lastVerified = verifiedAt, lastError = null, retryCount = 0)
         }
         Outcome(true, verifiedAt)
     }
@@ -41,7 +41,7 @@ internal object WebDavBackupEngine {
         if (state.savedRevision >= state.dirtyRevision) return
         runCatching { backupNow(context) }.onFailure {
             val code = (it as? WebDavClient.WebDavException)?.failure?.name ?: "FAILED"
-            runCatching { WebDavStore.update(context) { current -> current.copy(lastError = code) } }
+            runCatching { WebDavStore.update(context) { current -> current.copy(lastError = code, retryCount = current.retryCount + 1) } }
         }
     }
 

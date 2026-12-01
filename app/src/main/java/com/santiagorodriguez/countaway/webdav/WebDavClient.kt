@@ -59,8 +59,7 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
 
     /** Confirms the folder exists and the credentials are accepted. */
     fun probe() {
-        val connection = open(base, "PROPFIND")
-        connection.setRequestProperty("Depth", "0")
+        val connection = open(base, "OPTIONS")
         try {
             val code = runCatching { connection.responseCode }
                 .getOrElse { throw translate(it) }

@@ -23,7 +23,7 @@ internal object AutoBackupScheduler {
                 ) else state
             }
             WebDavStore.update(app) { state ->
-                if (state.enabled) state.copy(dirtyRevision = state.dirtyRevision + 1) else state
+                if (state.enabled) state.copy(dirtyRevision = state.dirtyRevision + 1, retryCount = 0, lastError = null) else state
             }
             ensureScheduled(app)
         }
@@ -45,13 +45,15 @@ internal object AutoBackupScheduler {
                 .setPeriodic(DAY, HOUR).setPersisted(true).build()
             scheduleOrReport(app, scheduler, daily, state.generation)
         }
+        val webDavState = runCatching { WebDavStore.read(app) }.getOrNull()
         val pendingBackup = (state.enabled &&
             state.dirtyRevision > state.savedRevision && state.failures < 3) ||
-            (webDavEnabled && runCatching { WebDavStore.read(app) }.getOrNull()?.let {
+            (webDavEnabled && webDavState?.let {
                 it.dirtyRevision > it.savedRevision
             } == true)
         if (pendingBackup && scheduler.getPendingJob(CHANGE_JOB_ID) == null) {
-            val delay = when (state.failures) {
+            val retryCount = maxOf(state.failures, webDavState?.retryCount ?: 0)
+            val delay = when (retryCount) {
                 0 -> 60_000L
                 1 -> 15L * 60_000L
                 else -> HOUR

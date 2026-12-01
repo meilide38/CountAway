@@ -29,6 +29,7 @@ internal object WebDavStore {
         val savedRevision: Long = 0,
         val lastVerified: Long = 0,
         val lastError: String? = null,
+        val retryCount: Int = 0,
     ) {
         val enabled: Boolean get() = autoBackup && config != null
     }
@@ -37,7 +38,7 @@ internal object WebDavStore {
     private const val PREFERENCES = "countaway_webdav"
     private const val STATE_KEY = "configuration_v1"
     private const val KEY_ALIAS = "countaway_webdav_credentials_v1"
-    private const val STATE_VERSION = 2
+    private const val STATE_VERSION = 3
     private const val IV_LENGTH = 12
 
     fun read(context: Context): State = synchronized(lock) { readUnsafe(context) }
@@ -77,7 +78,7 @@ internal object WebDavStore {
                     password = it.optString("password"),
                 )
             }
-            STATE_VERSION -> o.optString("encryptedConfig").takeIf(String::isNotBlank)?.let {
+            2, STATE_VERSION -> o.optString("encryptedConfig").takeIf(String::isNotBlank)?.let {
                 decryptConfig(it)
             }
             else -> error("Unsupported WebDAV metadata")
@@ -89,9 +90,10 @@ internal object WebDavStore {
             savedRevision = o.optLong("savedRevision", 0),
             lastVerified = o.optLong("lastVerified", 0),
             lastError = o.optString("lastError").takeIf(String::isNotBlank),
+            retryCount = o.optInt("retryCount", 0).coerceAtLeast(0),
         )
         // Migrate the previous plaintext preferences format immediately.
-        if (version == 1) persist(context, state)
+        if (version != STATE_VERSION) persist(context, state)
         return state
     }
 
@@ -103,6 +105,7 @@ internal object WebDavStore {
         put("savedRevision", state.savedRevision)
         put("lastVerified", state.lastVerified)
         put("lastError", state.lastError ?: "")
+        put("retryCount", state.retryCount)
     }
 
     private fun encryptConfig(config: Config): String {
