@@ -24,9 +24,9 @@ CountAway verifies new copies, aims to retain seven distinct verified snapshots 
 
 ### WebDAV backup (optional, off by default)
 
-If you configure WebDAV, CountAway connects directly to the server address you enter, using the credentials you provide, and uploads a single plain JSON file (CountAway-latest.json) containing your events. The developer operates no server and never receives this data. The file is not encrypted by CountAway, so anyone with access to that server or file can read your event titles and dates.
+If you configure WebDAV, CountAway connects directly to the HTTPS server address you enter, using the credentials you provide, and uploads a single plain JSON file (CountAway-latest.json) containing your events. The developer operates no server and never receives this data. The backup file itself is not encrypted, so anyone with access to that server or file can read your event titles and dates.
 
-Credentials are stored unencrypted in CountAway's private app storage and are sent only to that server, using HTTP Basic authentication. With an http:// address the credentials and file travel unencrypted; use https:// and a trusted network. Removing the configuration stops all uploads. Automatic WebDAV uploads are best-effort and depend on Android's background scheduling.
+WebDAV credentials are encrypted at rest with an AES key held by Android Keystore and are sent only to the HTTPS server you enter, using HTTP Basic authentication over TLS. HTTP URLs are rejected and cleartext traffic is disabled. Removing the configuration stops future uploads. Automatic WebDAV uploads are best-effort and depend on Android's background scheduling.
 
 ### Sharing
 
@@ -67,7 +67,7 @@ support@cajapersonal.org
 
 ### Qué datos no recopila CountAway
 
-CountAway no requiere una cuenta y no incluye publicidad, analíticas, SDKs de seguimiento ni permiso de acceso a Internet. El desarrollador no recopila, recibe, vende ni comparte tus eventos ni otros datos de la aplicación.
+CountAway no requiere una cuenta y no incluye publicidad, analíticas ni SDKs de seguimiento. Solo utiliza la red para la copia WebDAV opcional que configures tú. El desarrollador no recopila, recibe, vende ni comparte tus eventos ni otros datos de la aplicación.
 
 ### Datos guardados en tu dispositivo
 
@@ -120,7 +120,7 @@ support@cajapersonal.org
 
 ### Quines dades no recopila CountAway
 
-CountAway no requereix cap compte i no inclou publicitat, analítica, SDK de seguiment ni permís d'accés a Internet. El desenvolupador no recopila, rep, ven ni comparteix els teus esdeveniments ni altres dades de l'aplicació.
+CountAway no requereix cap compte i no inclou publicitat, analítica ni SDK de seguiment. Només utilitza la xarxa per a la còpia WebDAV opcional que configuris tu. El desenvolupador no recopila, rep, ven ni comparteix els teus esdeveniments ni altres dades de l'aplicació.
 
 ### Dades desades al dispositiu
 
