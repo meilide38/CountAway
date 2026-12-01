@@ -1,0 +1,150 @@
+name: APK Release
+
+# 只做一件事：编译 release APK，用固定密钥签名，挂到 GitHub Release。
+# 签名密钥存在仓库 Secrets 里，永远不变 —— 因此后续版本可以直接覆盖安装。
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "发布标签，留空则用 v<versionName>"
+        required: false
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # 签名证书 SHA-256 指纹（= 仓库 Secrets 中密钥的指纹）。硬编码在此，
+  # 一旦有人替换密钥，构建会直接失败，避免出现"签名变了装不上"的情况。
+  EXPECTED_SIGNING_CERT_SHA256: "5FEFA0EC0B608B46B3FD1F1ECF926510A0C2D781B650A6CA1CC07BA1ED9F96F1"
+  PACKAGE_ID: "com.santiagorodriguez.countaway"
+
+jobs:
+  release:
+    name: Build signed APK and publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Read version
+        id: version
+        run: |
+          set -euo pipefail
+          VERSION="$(grep -E '^[[:space:]]*versionName[[:space:]]*=' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')"
+          VERSION_CODE="$(grep -E '^[[:space:]]*versionCode[[:space:]]*=' app/build.gradle.kts | head -n1 | sed -E 's/[^0-9]//g')"
+          test -n "${VERSION}"
+          test -n "${VERSION_CODE}"
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "version_code=${VERSION_CODE}" >> "${GITHUB_OUTPUT}"
+          echo "versionName=${VERSION} (${VERSION_CODE})"
+
+      - name: Build release APK
+        run: ./gradlew --no-daemon --stacktrace assembleRelease
+
+      - name: Sign APK
+        id: sign
+        env:
+          KEYSTORE_B64: ${{ secrets.COUNTAWAY_RELEASE_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.COUNTAWAY_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.COUNTAWAY_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.COUNTAWAY_RELEASE_KEY_PASSWORD }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -n "${KEYSTORE_B64}" || { echo "缺少密钥 COUNTAWAY_RELEASE_KEYSTORE_B64" >&2; exit 1; }
+
+          UNSIGNED="app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -f "${UNSIGNED}" || { echo "未找到未签名 APK" >&2; ls -R app/build/outputs 2>/dev/null; exit 1; }
+
+          TOOLS="$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -n1)"
+          ZIPALIGN="${TOOLS}/zipalign"
+          APKSIGNER="${TOOLS}/apksigner"
+          test -x "${ZIPALIGN}" && test -x "${APKSIGNER}"
+
+          WORK="${RUNNER_TEMP}/signing"
+          mkdir -p "${WORK}" dist
+          KEYSTORE="${WORK}/countaway-release.jks"
+          printf '%s' "${KEYSTORE_B64}" | base64 --decode > "${KEYSTORE}"
+          chmod 600 "${KEYSTORE}"
+
+          ZIPALIGNED="${WORK}/app-release-aligned.apk"
+          FINAL="dist/CountAway-v${VERSION}.apk"
+
+          "${ZIPALIGN}" -p -f 4 "${UNSIGNED}" "${ZIPALIGNED}"
+          "${APKSIGNER}" sign \
+            --ks "${KEYSTORE}" \
+            --ks-key-alias "${KEY_ALIAS}" \
+            --ks-pass "env:STORE_PASSWORD" \
+            --key-pass "env:KEY_PASSWORD" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "${FINAL}" \
+            "${ZIPALIGNED}"
+
+          "${APKSIGNER}" verify --verbose --print-certs "${FINAL}" | tee signing.txt
+
+          ACTUAL="$(sed -nE 's/^Signer #1 certificate SHA-256 digest: ([[:xdigit:]]+)$/\1/p' signing.txt | head -n1 | tr '[:lower:]' '[:upper:]')"
+          test -n "${ACTUAL}" || { echo "读不到签名指纹" >&2; exit 1; }
+          if [ "${ACTUAL}" != "${EXPECTED_SIGNING_CERT_SHA256}" ]; then
+            echo "签名指纹不符：期望 ${EXPECTED_SIGNING_CERT_SHA256}，实际 ${ACTUAL}" >&2
+            echo "如果这是有意更换密钥，请同步修改 workflow 里的 EXPECTED_SIGNING_CERT_SHA256" >&2
+            exit 1
+          fi
+
+          echo "APK: ${FINAL} ($(stat -c%s "${FINAL}") bytes)"
+
+          ( cd dist && sha256sum "CountAway-v${VERSION}.apk" > "CountAway-v${VERSION}.apk.sha256" )
+          echo "cert_sha256=${ACTUAL}" >> "${GITHUB_OUTPUT}"
+
+      - name: Publish to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG_INPUT: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="${TAG_INPUT:-v${VERSION}}"
+          fi
+          echo "target tag: ${TAG}"
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" dist/* --clobber
+          else
+            gh release create "${TAG}" dist/* \
+              --title "CountAway ${TAG}" \
+              --generate-notes \
+              --latest
+          fi
+
+      - name: Summary
+        run: |
+          {
+            echo "### CountAway v${{ steps.version.outputs.version }}"
+            echo
+            echo "- 签名证书 SHA-256: \`${{ steps.sign.outputs.cert_sha256 }}\`"
+            echo "- 包名: \`${PACKAGE_ID}\`"
+            echo "- 产物: \`CountAway-v${{ steps.version.outputs.version }}.apk\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
