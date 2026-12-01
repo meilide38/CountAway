@@ -184,4 +184,15 @@
     <string name="auto_backup_recover">Restablecer configuración</string>
     <string name="auto_backup_recover_title">¿Restablecer copias automáticas?</string>
     <string name="auto_backup_recover_message">Se desactivarán las copias automáticas y tendrás que elegir la carpeta otra vez. Los archivos existentes no se borrarán.</string>
+    <string name="webdav_title">Copia de seguridad WebDAV</string>
+    <string name="webdav_description">Usa tu propio servidor WebDAV. Se requiere HTTPS. El acceso se cifra con Android Keystore. Android puede retrasar las tareas en segundo plano; los cambios se ponen en cola y se comprueban cuando el sistema lo permite (periodicidad mínima de 15 minutos).</string>
+    <string name="webdav_manage">Configurar copia WebDAV</string>
+    <string name="webdav_url_hint">URL HTTPS de la carpeta WebDAV</string>
+    <string name="webdav_username">Usuario</string>
+    <string name="webdav_password">Contraseña / token de aplicación</string>
+    <string name="webdav_save">Guardar y activar</string>
+    <string name="webdav_disable">Desactivar WebDAV</string>
+    <string name="webdav_saved">Configuración WebDAV guardada.</string>
+    <string name="webdav_disabled">Copia WebDAV desactivada.</string>
+    <string name="webdav_invalid">No se pudo guardar. Comprueba la URL HTTPS y las credenciales.</string>
 </resources>
