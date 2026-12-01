@@ -114,7 +114,7 @@
     <string name="about_how_title">Perquè sigui útil de debò</string>
     <string name="about_how_body">Tres passos i després deixa de mirar el calendari. Crea un esdeveniment, mantén-lo premut per triar l’estil del giny i deixa que la pantalla d’inici faci la resta.</string>
     <string name="about_how_steps">1. Crea un esdeveniment\n2. Afegeix el widget\n3. Deixa de mirar el calendari cada cinc minuts</string>
-    <string name="about_privacy">Ja Queda Poc no utilitza comptes, publicitat ni analítica. Els esdeveniments es queden al dispositiu. La xarxa només s'usa per a la còpia WebDAV que configuris tu.</string>
+    <string name="about_privacy">Ja Queda Poc no utilitza comptes, publicitat ni analítica. Els esdeveniments es queden al dispositiu. La xarxa només s’utilitza per a la còpia WebDAV que configuris tu.</string>
     <string name="backup_title">Còpia local</string>
     <string name="backup_description">Exporta o restaura els teus esdeveniments amb un fitxer JSON de text que controles tu. El lloc on es desa depèn del proveïdor que triïs.</string>
     <string name="backup_export">Exporta la còpia</string>
