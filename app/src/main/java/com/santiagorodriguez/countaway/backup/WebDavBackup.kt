@@ -75,8 +75,7 @@ internal object WebDavBackup {
         val auth = "Basic " + Base64.encodeToString(
             (c.username + ":" + c.password).toByteArray(StandardCharsets.UTF_8), Base64.NO_WRAP)
         val target = URL(c.collectionUrl.trimEnd('/') + "/CountAway-" + stamp + ".json")
-        val put = connection(target, "PUT", auth, bytes)
-        check(put in 200..299) { "WebDAV upload failed (HTTP $put)" }
+        connection(target, "PUT", auth, bytes)
         val downloaded = connection(target, "GET", auth)
         check(sha256(downloaded) == digest && String(downloaded, StandardCharsets.UTF_8) == payload) {
             "WebDAV verification failed"
