@@ -184,4 +184,15 @@
     <string name="auto_backup_recover">Restableix els ajustos</string>
     <string name="auto_backup_recover_title">Vols restablir les còpies?</string>
     <string name="auto_backup_recover_message">Les còpies automàtiques es desactivaran i hauràs de triar la carpeta de nou. No s’esborraran els fitxers existents.</string>
+    <string name="webdav_title">Còpia de seguretat WebDAV</string>
+    <string name="webdav_description">Fes servir el teu propi servidor WebDAV. Cal HTTPS. Les credencials es xifren amb Android Keystore. Android pot ajornar les tasques en segon pla; els canvis queden a la cua i es comproven quan el sistema ho permet (periodicitat mínima de 15 minuts).</string>
+    <string name="webdav_manage">Configura la còpia WebDAV</string>
+    <string name="webdav_url_hint">URL HTTPS de la carpeta WebDAV</string>
+    <string name="webdav_username">Nom d’usuari</string>
+    <string name="webdav_password">Contrasenya / token d’aplicació</string>
+    <string name="webdav_save">Desa i activa</string>
+    <string name="webdav_disable">Desactiva WebDAV</string>
+    <string name="webdav_saved">Configuració WebDAV desada.</string>
+    <string name="webdav_disabled">Còpia WebDAV desactivada.</string>
+    <string name="webdav_invalid">No s’ha pogut desar. Comprova l’URL HTTPS i les credencials.</string>
 </resources>
