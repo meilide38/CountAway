@@ -33,5 +33,5 @@
     <string name="webdav_error_tls">El certificado del servidor fue rechazado.</string>
     <string name="webdav_error_invalid">El archivo remoto no es una copia válida de CountAway.</string>
     <string name="webdav_error_failed">Falló la copia de WebDAV.</string>
-    <string name="webdav_privacy">Las credenciales se guardan en el almacenamiento privado de la app y solo se envían al servidor que indiques. http:// las envía sin cifrar, así que prefiere https:// y una red de confianza. El archivo subido es JSON sin cifrar con tus eventos.</string>
+    <string name="webdav_privacy">Las credenciales se cifran con Android Keystore y solo se envían al servidor HTTPS que indiques. El archivo subido es JSON sin cifrar con tus eventos.</string>
 </resources>
