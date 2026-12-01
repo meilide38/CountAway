@@ -1,0 +1,68 @@
+{
+  "name": "countaway-desktop",
+  "productName": "CountAway",
+  "version": "1.0.0",
+  "description": "CountAway desktop - countdowns and milestones, with the same backup format as the Android app.",
+  "main": "src/main.js",
+  "author": {
+    "name": "meilide38",
+    "email": "meilide38@users.noreply.github.com"
+  },
+  "license": "Apache-2.0",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win nsis portable --publish never",
+    "pack": "electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "31.7.7",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.santiagorodriguez.countaway.desktop",
+    "productName": "CountAway",
+    "copyright": "Copyright © 2026 CountAway contributors",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "CountAway-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "CountAway-${version}-portable.exe",
+      "requestExecutionLevel": "user"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CountAway",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "CountAway-Setup-${version}.exe"
+    }
+  }
+}

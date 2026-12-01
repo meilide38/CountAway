@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'" />
+  <title>CountAway</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="30" height="30">
+            <rect x="1" y="1" width="30" height="30" rx="9" fill="currentColor" opacity="0.16" />
+            <path d="M16 8.5a7.5 7.5 0 1 1-7.4 8.7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+            <circle cx="16" cy="16" r="2.4" fill="currentColor" />
+            <path d="M16 9.6V7.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <strong>CountAway</strong>
+          <span id="brand-sub">倒数日 · 桌面版</span>
+        </div>
+        <button class="lang-btn" id="btn-lang" type="button" title="Language">EN</button>
+      </div>
+
+      <nav class="filters" id="filters">
+        <button class="filter active" data-filter="all">
+          <span class="filter-label" data-i18n="filterAll">全部事件</span>
+          <span class="pill" data-count="all">0</span>
+        </button>
+        <button class="filter" data-filter="count_down">
+          <span class="filter-label" data-i18n="filterCountdown">倒计时</span>
+          <span class="pill" data-count="count_down">0</span>
+        </button>
+        <button class="filter" data-filter="count_up">
+          <span class="filter-label" data-i18n="filterCountUp">纪念日</span>
+          <span class="pill" data-count="count_up">0</span>
+        </button>
+        <button class="filter" data-filter="past">
+          <span class="filter-label" data-i18n="filterPast">已过去</span>
+          <span class="pill" data-count="past">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="next-card" id="next-card" hidden>
+        <span class="next-label" data-i18n="nextUp">最近的事</span>
+        <strong id="next-title">—</strong>
+        <span id="next-days" class="next-days">—</span>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="ghost" id="btn-import" data-i18n="import">导入</button>
+        <button class="ghost" id="btn-export" data-i18n="export">导出</button>
+        <button class="ghost" id="btn-theme" data-i18n="theme">主题</button>
+        <button class="ghost" id="btn-about" data-i18n="about">关于</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="titles">
+          <h1 id="page-title">全部事件</h1>
+          <p id="page-sub">还没有事件</p>
+        </div>
+        <div class="topbar-actions">
+          <label class="search">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+              <circle cx="8.6" cy="8.6" r="5.6" fill="none" stroke="currentColor" stroke-width="1.8" />
+              <path d="M12.8 12.8 17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+            <input id="search" type="search" placeholder="搜索事件" data-i18n-placeholder="searchPlaceholder" />
+          </label>
+          <button class="primary" id="btn-new">
+            <span class="plus">+</span><span data-i18n="newEvent">新建事件</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="grid" id="grid"></section>
+
+      <div class="empty" id="empty" hidden>
+        <div class="empty-mark">🗓️</div>
+        <h2 data-i18n="emptyTitle">还没有任何事件</h2>
+        <p data-i18n="emptyBody">新建一个事件，开始倒数。</p>
+        <button class="primary" id="btn-new-empty" data-i18n="newEvent">新建事件</button>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-backdrop" data-close="1"></div>
+    <form class="sheet" id="form" novalidate>
+      <div class="sheet-head">
+        <h2 id="sheet-title">新建事件</h2>
+        <button type="button" class="icon-btn" id="btn-close" aria-label="关闭">
+          <svg viewBox="0 0 20 20" width="18" height="18"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+        </button>
+      </div>
+
+      <label class="field">
+        <span class="field-label" data-i18n="fieldTitle">标题</span>
+        <input id="f-title" type="text" maxlength="120" autocomplete="off" required />
+      </label>
+
+      <div class="row">
+        <label class="field">
+          <span class="field-label" data-i18n="fieldDate">日期</span>
+          <input id="f-date" type="date" required />
+        </label>
+        <label class="field">
+          <span class="field-label" data-i18n="fieldTime">时间（可选）</span>
+          <input id="f-time" type="time" />
+        </label>
+      </div>
+
+      <div class="row">
+        <label class="field">
+          <span class="field-label" data-i18n="fieldType">类型</span>
+          <select id="f-type"></select>
+        </label>
+        <label class="field">
+          <span class="field-label" data-i18n="fieldRepeat">重复</span>
+          <select id="f-repeat"></select>
+        </label>
+      </div>
+
+      <div class="field">
+        <span class="field-label" data-i18n="fieldMode">计数方式</span>
+        <div class="segmented" id="f-mode">
+          <button type="button" data-mode="count_down" data-i18n="modeCountdown">倒计时</button>
+          <button type="button" data-mode="count_up" data-i18n="modeCountUp">纪念日</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label" data-i18n="fieldIcon">图标</span>
+        <div class="icon-picker" id="f-icons"></div>
+      </div>
+
+      <div class="sheet-foot">
+        <button type="button" class="danger ghost" id="btn-delete" data-i18n="delete">删除</button>
+        <div class="spacer"></div>
+        <button type="button" class="ghost" id="btn-cancel" data-i18n="cancel">取消</button>
+        <button type="submit" class="primary" id="btn-save" data-i18n="save">保存</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="../shared/schema.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

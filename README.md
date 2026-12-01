@@ -56,6 +56,19 @@ CountAway skips all that. It counts the days and leaves you alone.
   </tr>
 </table>
 
+## Windows desktop build
+
+A Windows x64 build lives in [`desktop/`](desktop/) and is published from `desktop-v*` tags:
+
+| File | What it is |
+| --- | --- |
+| `CountAway-Setup-<version>.exe` | Installer with Start menu and desktop shortcuts |
+| `CountAway-<version>-portable.exe` | Single executable, no installation |
+
+It reads and writes the same backup JSON as the Android app (schema `8`), so a file exported on the phone imports here and the other way round. Data stays local in `%APPDATA%\CountAway\countdowns.json`.
+
+Build it yourself: `cd desktop && npm install && npm run dist`.
+
 ## Highlights
 
 - **Count both ways:** count down to future dates or count up from a start date.
