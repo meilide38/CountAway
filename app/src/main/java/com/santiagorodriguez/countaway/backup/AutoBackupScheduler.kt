@@ -4,6 +4,7 @@ import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
+import com.santiagorodriguez.countaway.webdav.WebDavStore
 
 /** Persisted daily check and coalesced best-effort mutation backups. */
 internal object AutoBackupScheduler {
@@ -21,6 +22,9 @@ internal object AutoBackupScheduler {
                     failures = 0,
                 ) else state
             }
+            WebDavStore.update(app) { state ->
+                if (state.enabled) state.copy(dirtyRevision = state.dirtyRevision + 1) else state
+            }
             ensureScheduled(app)
         }
         // A scheduler failure cannot roll back successful event persistence.
@@ -28,9 +32,10 @@ internal object AutoBackupScheduler {
 
     fun ensureScheduled(context: Context) {
         val app = context.applicationContext
-        val state = AutoBackupStore.read(app)
+        val state = runCatching { AutoBackupStore.read(app) }.getOrDefault(AutoBackupStore.State())
+        val webDavEnabled = WebDavStore.isEnabled(app)
         val scheduler = app.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
-        if (!state.enabled) {
+        if (!state.enabled && !webDavEnabled) {
             cancel(app)
             return
         }
@@ -40,8 +45,12 @@ internal object AutoBackupScheduler {
                 .setPeriodic(DAY, HOUR).setPersisted(true).build()
             scheduleOrReport(app, scheduler, daily, state.generation)
         }
-        if (state.dirtyRevision > state.savedRevision && state.failures < 3 &&
-            scheduler.getPendingJob(CHANGE_JOB_ID) == null) {
+        val pendingBackup = (state.enabled &&
+            state.dirtyRevision > state.savedRevision && state.failures < 3) ||
+            (webDavEnabled && runCatching { WebDavStore.read(app) }.getOrNull()?.let {
+                it.dirtyRevision > it.savedRevision
+            } == true)
+        if (pendingBackup && scheduler.getPendingJob(CHANGE_JOB_ID) == null) {
             val delay = when (state.failures) {
                 0 -> 60_000L
                 1 -> 15L * 60_000L

@@ -4,6 +4,8 @@ import android.app.job.JobParameters
 import android.app.job.JobService
 import android.os.Handler
 import android.os.Looper
+import com.santiagorodriguez.countaway.webdav.WebDavBackupEngine
+import com.santiagorodriguez.countaway.webdav.WebDavStore
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.FutureTask
 import java.util.concurrent.ThreadPoolExecutor
@@ -15,12 +17,15 @@ class AutoBackupJobService : JobService() {
     private val running = mutableMapOf<Int, FutureTask<Unit>>()
 
     override fun onStartJob(params: JobParameters): Boolean {
-        if (!runCatching { AutoBackupStore.read(applicationContext).enabled }.getOrDefault(false))
-            return false
+        val localEnabled =
+            runCatching { AutoBackupStore.read(applicationContext).enabled }.getOrDefault(false)
+        val webDavEnabled = WebDavStore.isEnabled(applicationContext)
+        if (!localEnabled && !webDavEnabled) return false
         // This FutureTask is also the job's cancellation identity.
         lateinit var task: FutureTask<Unit>
         task = FutureTask {
-            runCatching { AutoBackupEngine.backupNow(applicationContext) }
+            if (localEnabled) runCatching { AutoBackupEngine.backupNow(applicationContext) }
+            if (webDavEnabled) runCatching { WebDavBackupEngine.backupIfDue(applicationContext) }
             handler.post {
                 if (running[params.jobId] === task) {
                     running.remove(params.jobId)

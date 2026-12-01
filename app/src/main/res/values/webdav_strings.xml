@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="webdav_title">WebDAV backup</string>
+    <string name="webdav_back">Back to About</string>
+    <string name="webdav_description">Upload one verified JSON copy to your own WebDAV server and restore it on any device.</string>
+    <string name="webdav_configured">WebDAV configured</string>
+    <string name="webdav_not_configured">Not configured</string>
+    <string name="webdav_url_label">Server folder URL</string>
+    <string name="webdav_url_hint">https://dav.example.com/CountAway/</string>
+    <string name="webdav_url_note">Use the exact folder that should hold the file. CountAway-latest.json is written inside it.</string>
+    <string name="webdav_user_label">Username</string>
+    <string name="webdav_password_label">Password</string>
+    <string name="webdav_auto">Upload after changes and daily</string>
+    <string name="webdav_save">Save and test</string>
+    <string name="webdav_backup_now">Back up now</string>
+    <string name="webdav_restore">Restore from WebDAV</string>
+    <string name="webdav_restore_action">Restore</string>
+    <string name="webdav_restore_confirm_title">Replace events from WebDAV?</string>
+    <string name="webdav_restore_confirm_message">The latest remote copy contains %1$d events. This replaces all current events.</string>
+    <string name="webdav_test_ok">Connection verified.</string>
+    <string name="webdav_uploaded">Backup uploaded and verified.</string>
+    <string name="webdav_restored">Backup restored.</string>
+    <string name="webdav_busy">Contacting the server…</string>
+    <string name="webdav_never">No WebDAV backup yet.</string>
+    <string name="webdav_last_verified">Last upload: %1$s</string>
+    <string name="webdav_summary_on">Verified</string>
+    <string name="webdav_summary_pending">Not uploaded yet</string>
+    <string name="webdav_error_config">Enter the server URL.</string>
+    <string name="webdav_error_auth">The server rejected these credentials.</string>
+    <string name="webdav_error_not_found">The folder was not found. Check the URL.</string>
+    <string name="webdav_error_server">The server returned an error. Try again.</string>
+    <string name="webdav_error_network">Could not reach the server.</string>
+    <string name="webdav_error_tls">The server certificate was rejected.</string>
+    <string name="webdav_error_invalid">The remote file is not a valid CountAway backup.</string>
+    <string name="webdav_error_failed">The WebDAV backup failed.</string>
+    <string name="webdav_privacy">Credentials are stored in this app\'s private storage and sent only to the server you enter. http:// sends them unencrypted, so prefer https:// and a trusted network. The uploaded file is plain JSON containing your events.</string>
+</resources>

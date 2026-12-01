@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Add Simplified Chinese (简体中文) as a fully translated interface language.
+- Add optional WebDAV backup: upload one verified JSON copy to your own server, restore it on any device, and optionally upload after changes and daily.
+- Keep local file backups unchanged; WebDAV is separate and off until configured.
+
 ## 1.2.6
 
 - Reset eligible date-only count-up events to today from Home, with confirmation and Undo.

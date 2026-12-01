@@ -122,7 +122,7 @@
     <string name="about_how_title">Make it useful</string>
     <string name="about_how_body">Three steps, then stop checking the calendar. Create an event, long-press it to choose a widget style, and let the Home screen do the remembering.</string>
     <string name="about_how_steps">1. Create an event\n2. Add the widget\n3. Stop checking the calendar every five minutes</string>
-    <string name="about_privacy">CountAway has no accounts, ads, analytics, or network access. Your events remain on your device unless you explicitly choose a provider for backups.</string>
+    <string name="about_privacy">CountAway has no accounts, ads, or analytics. Your events stay on your device. Network access is used only for the WebDAV backup you configure yourself.</string>
     <string name="backup_title">Local backup</string>
     <string name="backup_description">Export or restore your events using a plain JSON file you control. Where that file is stored depends on the provider you choose.</string>
     <string name="backup_export">Export backup</string>

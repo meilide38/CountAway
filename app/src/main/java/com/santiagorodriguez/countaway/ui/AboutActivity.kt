@@ -15,6 +15,7 @@ import android.widget.Toast
 import com.santiagorodriguez.countaway.R
 import com.santiagorodriguez.countaway.data.BackupFlow
 import com.santiagorodriguez.countaway.backup.AutoBackupStore
+import com.santiagorodriguez.countaway.webdav.WebDavStore
 
 class AboutActivity : BaseActivity() {
     private lateinit var flow: BackupFlow
@@ -52,6 +53,9 @@ class AboutActivity : BaseActivity() {
         importButton.setOnClickListener { importBackup() }
         findViewById<View>(R.id.automaticBackupRow).setOnClickListener {
             startActivity(Intent(this, AutoBackupSettingsActivity::class.java))
+        }
+        findViewById<View>(R.id.webdavBackupRow).setOnClickListener {
+            startActivity(Intent(this, WebDavSettingsActivity::class.java))
         }
         findViewById<Button>(R.id.donateButton).setOnClickListener {
             openExternal(DONATE_WEBSITE)
@@ -213,6 +217,16 @@ class AboutActivity : BaseActivity() {
             if (AutoBackupStore.read(this).enabled) R.string.auto_backup_on
             else R.string.auto_backup_off
         }.getOrDefault(R.string.auto_backup_settings_failed))
+        val webdavStatus = findViewById<TextView>(R.id.webdavBackupSummary)
+        webdavStatus.setText(runCatching {
+            val state = WebDavStore.read(this)
+            when {
+                state.config == null -> R.string.webdav_not_configured
+                state.lastError != null -> R.string.webdav_error_failed
+                state.lastVerified > 0L -> R.string.webdav_summary_on
+                else -> R.string.webdav_summary_pending
+            }
+        }.getOrDefault(R.string.webdav_not_configured))
     }
 
     private fun renderBackup() {

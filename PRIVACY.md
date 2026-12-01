@@ -1,6 +1,6 @@
 # CountAway Privacy Policy
 
-**Last updated:** November 9, 2026
+**Last updated:** December 2, 2026
 
 CountAway is developed by Santiago Rodriguez. The localized app names **Ya Estamos** (Spanish) and **Ja Queda Poc** (Catalan) refer to the same CountAway application and are covered by this policy.
 
@@ -8,7 +8,7 @@ CountAway is developed by Santiago Rodriguez. The localized app names **Ya Estam
 
 ### What CountAway does not collect
 
-CountAway does not require an account and does not include advertising, analytics, tracking SDKs, or an Internet permission. The developer does not collect, receive, sell, or share your events or other app data.
+CountAway does not require an account and does not include advertising, analytics, or tracking SDKs. It requests network access only for the optional WebDAV backup that you configure yourself. The developer does not collect, receive, sell, or share your events or other app data.
 
 ### Data stored on your device
 
@@ -21,6 +21,12 @@ Reminders and widget refreshes are scheduled and processed locally by Android.
 Manual export and import happen only when you start them. Automatic event backups are off until you opt in. If enabled, CountAway saves plain, unencrypted JSON files in Downloads/CountAway (Android 10+) or a folder you select using Android's document picker; earlier Android versions require folder selection. The files contain events and their details, not widget placement or general app settings. Anyone with access to that location may read event titles and dates.
 
 CountAway verifies new copies, aims to retain seven distinct verified snapshots in the active destination, and requests later backups on a best-effort schedule without an exact-time guarantee. Disabling backups or changing folders leaves existing files in place. A provider may prevent safe automatic cleanup, in which case older copies remain until you remove them. A cloud or third-party document provider may sync the files independently under its own terms; CountAway itself never uploads them.
+
+### WebDAV backup (optional, off by default)
+
+If you configure WebDAV, CountAway connects directly to the server address you enter, using the credentials you provide, and uploads a single plain JSON file (CountAway-latest.json) containing your events. The developer operates no server and never receives this data. The file is not encrypted by CountAway, so anyone with access to that server or file can read your event titles and dates.
+
+Credentials are stored unencrypted in CountAway's private app storage and are sent only to that server, using HTTP Basic authentication. With an http:// address the credentials and file travel unencrypted; use https:// and a trusted network. Removing the configuration stops all uploads. Automatic WebDAV uploads are best-effort and depend on Android's background scheduling.
 
 ### Sharing
 
@@ -39,7 +45,7 @@ CountAway uses only the permissions needed for local app features:
 - notification permission on Android versions that require it, for optional countdown reminders;
 - boot-completed permission, so local reminder and widget schedules can be restored after a device restart.
 
-CountAway does not request Internet, location, contacts, microphone, camera, advertising, or storage permissions.
+CountAway requests network access only to reach the WebDAV server you enter, and only while that backup runs. It does not request location, contacts, microphone, camera, advertising, or storage permissions.
 
 ### Retention and deletion
 
@@ -92,7 +98,7 @@ CountAway usa únicamente los permisos necesarios para funciones locales:
 - permiso de notificaciones en las versiones de Android que lo requieren, para recordatorios opcionales;
 - permiso de inicio completado, para restaurar la programación local de recordatorios y widgets después de reiniciar el dispositivo.
 
-CountAway no solicita permisos de Internet, ubicación, contactos, micrófono, cámara, publicidad ni almacenamiento.
+CountAway solo usa la red para el servidor WebDAV que configures tú, y únicamente mientras se ejecuta esa copia. No solicita permisos de ubicación, contactos, micrófono, cámara, publicidad ni almacenamiento.
 
 ### Conservación y eliminación
 
@@ -145,7 +151,7 @@ CountAway utilitza únicament els permisos necessaris per a funcions locals:
 - permís de notificacions a les versions d'Android que el requereixen, per als recordatoris opcionals;
 - permís d'arrencada completada, per restaurar la programació local de recordatoris i ginys després de reiniciar el dispositiu.
 
-CountAway no sol·licita permisos d'Internet, ubicació, contactes, micròfon, càmera, publicitat ni emmagatzematge.
+CountAway només fa servir la xarxa per al servidor WebDAV que configuris tu, i només mentre s'executa aquesta còpia. No sol·licita permisos d'ubicació, contactes, micròfon, càmera, publicitat ni emmagatzematge.
 
 ### Conservació i eliminació
 

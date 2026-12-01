@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="webdav_title">WebDAV 备份</string>
+    <string name="webdav_back">返回“关于”</string>
+    <string name="webdav_description">把一份已验证的 JSON 副本上传到你自己的 WebDAV 服务器，并可在任何设备上恢复。</string>
+    <string name="webdav_configured">WebDAV 已配置</string>
+    <string name="webdav_not_configured">未配置</string>
+    <string name="webdav_url_label">服务器文件夹地址</string>
+    <string name="webdav_url_hint">https://dav.example.com/CountAway/</string>
+    <string name="webdav_url_note">填写用于存放文件的文件夹地址，CountAway-latest.json 会写入其中。</string>
+    <string name="webdav_user_label">用户名</string>
+    <string name="webdav_password_label">密码</string>
+    <string name="webdav_auto">修改后及每天自动上传</string>
+    <string name="webdav_save">保存并测试</string>
+    <string name="webdav_backup_now">立即备份</string>
+    <string name="webdav_restore">从 WebDAV 恢复</string>
+    <string name="webdav_restore_action">恢复</string>
+    <string name="webdav_restore_confirm_title">从 WebDAV 替换事件？</string>
+    <string name="webdav_restore_confirm_message">最新的远程副本包含 %1$d 个事件，将替换当前所有事件。</string>
+    <string name="webdav_test_ok">连接已验证。</string>
+    <string name="webdav_uploaded">备份已上传并验证。</string>
+    <string name="webdav_restored">备份已恢复。</string>
+    <string name="webdav_busy">正在连接服务器……</string>
+    <string name="webdav_never">还没有 WebDAV 备份。</string>
+    <string name="webdav_last_verified">最近上传：%1$s</string>
+    <string name="webdav_summary_on">已验证</string>
+    <string name="webdav_summary_pending">尚未上传</string>
+    <string name="webdav_error_config">请填写服务器地址。</string>
+    <string name="webdav_error_auth">服务器拒绝了这组凭据。</string>
+    <string name="webdav_error_not_found">找不到该文件夹，请检查地址。</string>
+    <string name="webdav_error_server">服务器返回错误，请重试。</string>
+    <string name="webdav_error_network">无法连接服务器。</string>
+    <string name="webdav_error_tls">服务器证书被拒绝。</string>
+    <string name="webdav_error_invalid">远程文件不是有效的 CountAway 备份。</string>
+    <string name="webdav_error_failed">WebDAV 备份失败。</string>
+    <string name="webdav_privacy">凭据保存在本应用的私有存储中，只会发送到你填写的服务器。http:// 会以明文发送，请优先使用 https:// 和可信网络。上传的文件是包含事件的明文 JSON。</string>
+</resources>
