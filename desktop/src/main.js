@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, dialog, ipcMain, Menu, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, shell, safeStorage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { createStore } = require('./store');
@@ -9,6 +9,63 @@ const { serialize } = require('./shared/schema');
 const isDev = !app.isPackaged;
 let mainWindow = null;
 let store = null;
+
+function settingsPath() { return path.join(app.getPath('userData'), 'settings.json'); }
+
+function readSettings() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(settingsPath(), 'utf8'));
+    const credentials = raw.credentials && safeStorage.isEncryptionAvailable()
+      ? JSON.parse(safeStorage.decryptString(Buffer.from(raw.credentials, 'base64')))
+      : {};
+    return { autoStart: raw.autoStart === true, autoSync: raw.autoSync === true,
+      url: typeof raw.url === 'string' ? raw.url : '', username: credentials.username || '', password: credentials.password || '' };
+  } catch (error) { return { autoStart: false, autoSync: false, url: '', username: '', password: '' }; }
+}
+
+function validateWebDavUrl(value) {
+  let url;
+  try { url = new URL(value); } catch { throw new Error('请输入有效的 WebDAV 文件地址'); }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+    throw new Error('WebDAV 地址必须是无账号信息、无查询参数的 HTTP(S) 文件地址');
+  }
+  return url.toString();
+}
+
+function webDavAuth(settings) {
+  return settings.username || settings.password
+    ? `Basic ${Buffer.from(`${settings.username}:${settings.password}`).toString('base64')}` : '';
+}
+
+async function webDavRequest(method, body) {
+  const settings = readSettings();
+  if (!settings.url) throw new Error('请先配置 WebDAV 地址');
+  const headers = {};
+  const auth = webDavAuth(settings);
+  if (auth) headers.Authorization = auth;
+  if (body !== undefined) headers['Content-Type'] = 'application/json; charset=utf-8';
+  const response = await fetch(settings.url, { method, headers, body, signal: AbortSignal.timeout(20000), redirect: 'error' });
+  if (!response.ok) throw new Error(`WebDAV ${method} 失败：HTTP ${response.status}`);
+  return response;
+}
+
+function saveSettings(input) {
+  if (!input || typeof input !== 'object') throw new Error('设置无效');
+  const url = input.url ? validateWebDavUrl(String(input.url).trim()) : '';
+  const username = String(input.username || '').slice(0, 512);
+  const password = String(input.password || '').slice(0, 2048);
+  const autoStart = input.autoStart === true;
+  const autoSync = input.autoSync === true;
+  if ((username || password) && !safeStorage.isEncryptionAvailable()) throw new Error('系统安全存储不可用，无法安全保存 WebDAV 密码');
+  const credentials = safeStorage.isEncryptionAvailable()
+    ? safeStorage.encryptString(JSON.stringify({ username, password })).toString('base64') : '';
+  fs.mkdirSync(path.dirname(settingsPath()), { recursive: true });
+  fs.writeFileSync(settingsPath(), JSON.stringify({ autoStart, autoSync, url, credentials }), { mode: 0o600 });
+  if (process.platform === 'win32' && app.isPackaged) {
+    app.setLoginItemSettings({ openAtLogin: autoStart, path: process.execPath });
+  }
+  return { autoStart, autoSync, url, username, hasPassword: Boolean(password) };
+}
 
 function windowStatePath() {
   return path.join(app.getPath('userData'), 'window-state.json');
@@ -153,7 +210,12 @@ function registerIpc() {
 
   ipcMain.handle('data:save', (event, events) => {
     if (!Array.isArray(events)) throw new Error('invalid payload');
-    return store.save(events);
+    const result = store.save(events);
+    const settings = readSettings();
+    if (settings.autoSync && settings.url) {
+      webDavRequest('PUT', serialize(events)).catch((error) => console.warn('WebDAV 自动备份失败:', error.message));
+    }
+    return result;
   });
 
   ipcMain.handle('data:export', async (event, events) => {
@@ -182,6 +244,25 @@ function registerIpc() {
     const target = result.filePaths[0];
     if (fs.statSync(target).size > 8 * 1024 * 1024) throw new Error('备份文件超过 8 MB');
     return { canceled: false, path: target, text: fs.readFileSync(target, 'utf8') };
+  });
+
+  ipcMain.handle('settings:load', () => { const s = readSettings(); return { autoStart: s.autoStart, autoSync: s.autoSync, url: s.url, username: s.username, hasPassword: Boolean(s.password) }; });
+  ipcMain.handle('settings:save', (event, input) => saveSettings(input));
+  ipcMain.handle('webdav:test', async () => {
+    const response = await webDavRequest('OPTIONS');
+    return { ok: true, status: response.status };
+  });
+  ipcMain.handle('webdav:upload', async (event, events) => {
+    if (!Array.isArray(events)) throw new Error('invalid payload');
+    const payload = serialize(events);
+    await webDavRequest('PUT', payload);
+    return { count: events.length };
+  });
+  ipcMain.handle('webdav:download', async () => {
+    const response = await webDavRequest('GET');
+    const text = await response.text();
+    if (Buffer.byteLength(text, 'utf8') > 8 * 1024 * 1024) throw new Error('WebDAV 备份超过 8 MB');
+    return text;
   });
 
   ipcMain.handle('app:info', () => ({
@@ -214,6 +295,10 @@ if (!gotLock) {
     app.setAppUserModelId('com.santiagorodriguez.countaway.desktop');
     store = createStore(app.getPath('userData'));
     registerIpc();
+    const startupSettings = readSettings();
+    if (process.platform === 'win32' && app.isPackaged) {
+      app.setLoginItemSettings({ openAtLogin: startupSettings.autoStart, path: process.execPath });
+    }
     buildMenu();
     createWindow();
 
