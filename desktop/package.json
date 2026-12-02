@@ -1,7 +1,7 @@
 {
   "name": "countaway-desktop",
   "productName": "CountAway",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "CountAway desktop - countdowns and milestones, with the same backup format as the Android app.",
   "main": "src/main.js",
   "author": {
