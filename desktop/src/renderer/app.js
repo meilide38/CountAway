@@ -119,6 +119,38 @@ const I18N = {
     requiredTitle: '请填写标题',
     requiredDate: '请选择日期',
     trayHint: '数据自动保存在本机。',
+    settings: '设置',
+    settingsTitle: '设置',
+    settingsGeneral: '通用',
+    settingsWebdav: 'WebDAV 备份',
+    autoLaunch: '开机自启动',
+    autoLaunchHint: '登录 Windows 后自动运行 CountAway',
+    autoLaunchOn: '已开启开机自启动',
+    autoLaunchOff: '已关闭开机自启动',
+    autoLaunchFailed: (m) => `设置开机自启动失败：${m}`,
+    webdavUrl: '服务器文件夹地址',
+    webdavUser: '用户名',
+    webdavPass: '密码',
+    webdavNote: '备份将上传到该文件夹下的 CountAway-latest.json。密码仅加密保存在本机。',
+    webdavSave: '保存并测试',
+    webdavBackupNow: '立即备份',
+    webdavRestore: '从备份恢复',
+    webdavClear: '清除配置',
+    webdavConfigured: '已配置 WebDAV',
+    webdavNotConfigured: '尚未配置 WebDAV',
+    webdavTesting: '正在测试连接…',
+    webdavSaved: '已保存并测试通过',
+    webdavTestFailed: (m) => `测试失败：${m}`,
+    webdavBackingUp: '正在上传备份…',
+    webdavBackupDone: (n) => `备份完成：${n} 个事件`,
+    webdavBackupFailed: (m) => `备份失败：${m}`,
+    webdavRestoring: '正在下载备份…',
+    webdavRestoreFailed: (m) => `恢复失败：${m}`,
+    webdavRestoreDone: (n) => `已恢复 ${n} 个事件`,
+    webdavCleared: '已清除 WebDAV 配置',
+    webdavClearBody: '确定要清除 WebDAV 配置吗？',
+    webdavUrlRequired: '请填写服务器地址',
+    settingsLoadFailed: (m) => `读取设置失败：${m}`,
   },
   en: {
     brandSub: 'Countdowns · Desktop',
@@ -208,6 +240,38 @@ const I18N = {
     requiredTitle: 'Title is required',
     requiredDate: 'Pick a date',
     trayHint: 'Everything stays on this computer.',
+    settings: 'Settings',
+    settingsTitle: 'Settings',
+    settingsGeneral: 'General',
+    settingsWebdav: 'WebDAV backup',
+    autoLaunch: 'Launch at login',
+    autoLaunchHint: 'Run CountAway automatically when you sign in to Windows',
+    autoLaunchOn: 'Launch at login enabled',
+    autoLaunchOff: 'Launch at login disabled',
+    autoLaunchFailed: (m) => `Could not change launch at login: ${m}`,
+    webdavUrl: 'Server folder URL',
+    webdavUser: 'Username',
+    webdavPass: 'Password',
+    webdavNote: 'Backup is uploaded to CountAway-latest.json in that folder. The password stays on this computer.',
+    webdavSave: 'Save & test',
+    webdavBackupNow: 'Back up now',
+    webdavRestore: 'Restore from backup',
+    webdavClear: 'Remove config',
+    webdavConfigured: 'WebDAV configured',
+    webdavNotConfigured: 'WebDAV not configured',
+    webdavTesting: 'Testing connection…',
+    webdavSaved: 'Saved and tested OK',
+    webdavTestFailed: (m) => `Test failed: ${m}`,
+    webdavBackingUp: 'Uploading backup…',
+    webdavBackupDone: (n) => `Backed up ${n} event${n === 1 ? '' : 's'}`,
+    webdavBackupFailed: (m) => `Backup failed: ${m}`,
+    webdavRestoring: 'Downloading backup…',
+    webdavRestoreFailed: (m) => `Restore failed: ${m}`,
+    webdavRestoreDone: (n) => `Restored ${n} event${n === 1 ? '' : 's'}`,
+    webdavCleared: 'WebDAV config removed',
+    webdavClearBody: 'Remove the WebDAV configuration?',
+    webdavUrlRequired: 'Server URL is required',
+    settingsLoadFailed: (m) => `Could not read settings: ${m}`,
   },
 };
 
@@ -869,6 +933,131 @@ async function doImport() {
   toast(t('importDone', nextEvents.length));
 }
 
+/* ---------- settings ---------- */
+
+function setWebdavStatus(message, isError = false) {
+  const node = $('webdav-status');
+  node.textContent = message;
+  node.classList.toggle('error', isError);
+  node.hidden = false;
+}
+
+async function openSettings() {
+  $('settings-modal').hidden = false;
+  $('f-webdav-pass').value = '';
+  try {
+    const [pub, autolaunch] = await Promise.all([
+      window.countaway.settingsGet(),
+      window.countaway.autostartGet(),
+    ]);
+    $('f-autolaunch').checked = !!autolaunch;
+    $('f-webdav-url').value = pub.webdav ? pub.webdav.url : '';
+    $('f-webdav-user').value = pub.webdav ? pub.webdav.username : '';
+    $('f-webdav-pass').placeholder = pub.webdav && pub.webdav.hasPassword ? '••••••••（已保存）' : '';
+    setWebdavStatus(pub.webdav ? t('webdavConfigured') : t('webdavNotConfigured'));
+  } catch (error) {
+    toast(t('settingsLoadFailed', error.message), true);
+  }
+}
+
+function closeSettings() {
+  $('settings-modal').hidden = true;
+}
+
+function collectWebdavConfig() {
+  return {
+    url: $('f-webdav-url').value.trim(),
+    username: $('f-webdav-user').value.trim(),
+    password: $('f-webdav-pass').value,
+  };
+}
+
+async function saveWebdavConfig() {
+  const config = collectWebdavConfig();
+  if (!config.url) {
+    toast(t('webdavUrlRequired'), true);
+    $('f-webdav-url').focus();
+    return;
+  }
+  setWebdavStatus(t('webdavTesting'));
+  try {
+    await window.countaway.webdavTest(config);
+    await window.countaway.webdavSave(config);
+    $('f-webdav-pass').value = '';
+    $('f-webdav-pass').placeholder = '••••••••（已保存）';
+    setWebdavStatus(t('webdavSaved'));
+  } catch (error) {
+    setWebdavStatus(t('webdavTestFailed', error.message), true);
+  }
+}
+
+async function backupToWebdav() {
+  setWebdavStatus(t('webdavBackingUp'));
+  try {
+    const result = await window.countaway.webdavBackup();
+    setWebdavStatus(t('webdavBackupDone', result.count));
+    toast(t('webdavBackupDone', result.count));
+  } catch (error) {
+    setWebdavStatus(t('webdavBackupFailed', error.message), true);
+  }
+}
+
+async function restoreFromWebdav() {
+  let downloaded;
+  try {
+    setWebdavStatus(t('webdavRestoring'));
+    downloaded = await window.countaway.webdavRestore();
+  } catch (error) {
+    setWebdavStatus(t('webdavRestoreFailed', error.message), true);
+    return;
+  }
+
+  let incoming;
+  try {
+    incoming = S.parsePayload(downloaded.text);
+  } catch (error) {
+    setWebdavStatus(t('webdavRestoreFailed', error.message), true);
+    return;
+  }
+
+  const choice = await confirmDialog(
+    t('importTitle'),
+    t('importBody', incoming.length),
+    [
+      { label: t('cancel'), value: null },
+      { label: t('importMerge'), value: 'merge' },
+      { label: t('importReplace'), value: 'replace', danger: true },
+    ],
+  );
+  if (choice === null) return;
+
+  const nextEvents = choice === 'replace' ? incoming : S.mergeEvents(state.events, incoming);
+  try {
+    await persist(nextEvents);
+  } catch (error) {
+    toast(t('saveFailed', error.message), true);
+    return;
+  }
+  render();
+  setWebdavStatus(t('webdavRestoreDone', nextEvents.length));
+  toast(t('importDone', nextEvents.length));
+}
+
+async function clearWebdavConfig() {
+  const ok = await confirmDialog(
+    t('webdavClear'),
+    t('webdavClearBody'),
+    [{ label: t('cancel'), value: false }, { label: t('webdavClear'), value: true, danger: true }],
+  );
+  if (!ok) return;
+  await window.countaway.webdavClear();
+  $('f-webdav-url').value = '';
+  $('f-webdav-user').value = '';
+  $('f-webdav-pass').value = '';
+  $('f-webdav-pass').placeholder = '';
+  setWebdavStatus(t('webdavCleared'));
+}
+
 /* ---------- boot ---------- */
 
 function bindEvents() {
@@ -891,6 +1080,27 @@ function bindEvents() {
   $('btn-export').addEventListener('click', doExport);
   $('btn-theme').addEventListener('click', cycleTheme);
   $('btn-about').addEventListener('click', openAbout);
+  $('btn-settings').addEventListener('click', openSettings);
+  $('btn-settings-close').addEventListener('click', closeSettings);
+  $('btn-settings-done').addEventListener('click', closeSettings);
+
+  $('f-autolaunch').addEventListener('change', async () => {
+    const enabled = $('f-autolaunch').checked;
+    try {
+      const actual = await window.countaway.autostartSet(enabled);
+      $('f-autolaunch').checked = actual;
+      toast(actual ? t('autoLaunchOn') : t('autoLaunchOff'));
+    } catch (error) {
+      $('f-autolaunch').checked = !enabled;
+      toast(t('autoLaunchFailed', error.message), true);
+    }
+  });
+
+  $('btn-webdav-save').addEventListener('click', saveWebdavConfig);
+  $('btn-webdav-backup').addEventListener('click', backupToWebdav);
+  $('btn-webdav-restore').addEventListener('click', restoreFromWebdav);
+  $('btn-webdav-clear').addEventListener('click', clearWebdavConfig);
+
   $('btn-lang').addEventListener('click', () => {
     state.lang = state.lang === 'zh' ? 'en' : 'zh';
     localStorage.setItem('countaway.lang', state.lang);
@@ -931,7 +1141,12 @@ function bindEvents() {
     if (event.target.dataset.close) closeEditor();
   });
 
+  $('settings-modal').addEventListener('click', (event) => {
+    if (event.target.dataset.closeSettings) closeSettings();
+  });
+
   document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !$('settings-modal').hidden) closeSettings();
     if (event.key === 'Escape' && !$('modal').hidden) closeEditor();
     if (event.key === 'n' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();

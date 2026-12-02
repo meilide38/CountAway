@@ -15,6 +15,8 @@ const required = [
   '/src/main.js',
   '/src/preload.js',
   '/src/store.js',
+  '/src/settings.js',
+  '/src/webdav.js',
   '/src/shared/schema.js',
   '/src/renderer/index.html',
   '/src/renderer/app.js',

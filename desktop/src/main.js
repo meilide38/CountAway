@@ -1,14 +1,17 @@
 'use strict';
 
-const { app, BrowserWindow, dialog, ipcMain, Menu, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { createStore } = require('./store');
-const { serialize } = require('./shared/schema');
+const { createSettings } = require('./settings');
+const webdav = require('./webdav');
+const { parsePayload, serialize } = require('./shared/schema');
 
 const isDev = !app.isPackaged;
 let mainWindow = null;
 let store = null;
+let settings = null;
 
 function windowStatePath() {
   return path.join(app.getPath('userData'), 'window-state.json');
@@ -197,6 +200,50 @@ function registerIpc() {
   });
 
   ipcMain.handle('shell:reveal-data', () => shell.openPath(app.getPath('userData')));
+
+  ipcMain.handle('settings:get', () => settings.getPublic());
+
+  ipcMain.handle('webdav:save', (event, config) => {
+    settings.setWebdav(config || {});
+    return settings.getPublic().webdav;
+  });
+
+  ipcMain.handle('webdav:clear', () => {
+    settings.clearWebdav();
+    return null;
+  });
+
+  ipcMain.handle('webdav:test', async (event, config) => {
+    const existing = settings.getWebdav() || {};
+    const effective = {
+      url: String((config && config.url) || ''),
+      username: String((config && config.username) || ''),
+      password: (config && config.password) ? String(config.password) : existing.password,
+    };
+    return webdav.test(effective);
+  });
+
+  ipcMain.handle('webdav:backup', async () => {
+    const config = settings.getWebdav();
+    if (!config) throw new Error('尚未配置 WebDAV');
+    const payload = serialize(store.load().events);
+    return webdav.upload(config, payload);
+  });
+
+  ipcMain.handle('webdav:restore', async () => {
+    const config = settings.getWebdav();
+    if (!config) throw new Error('尚未配置 WebDAV');
+    const text = await webdav.download(config);
+    const events = parsePayload(text); // throws on invalid payload
+    return { text, count: events.length };
+  });
+
+  ipcMain.handle('autostart:get', () => app.getLoginItemSettings().openAtLogin);
+
+  ipcMain.handle('autostart:set', (event, enabled) => {
+    app.setLoginItemSettings({ openAtLogin: !!enabled });
+    return app.getLoginItemSettings().openAtLogin;
+  });
 }
 
 const gotLock = app.requestSingleInstanceLock();
@@ -213,6 +260,7 @@ if (!gotLock) {
   app.whenReady().then(() => {
     app.setAppUserModelId('com.santiagorodriguez.countaway.desktop');
     store = createStore(app.getPath('userData'));
+    settings = createSettings(app.getPath('userData'), safeStorage);
     registerIpc();
     buildMenu();
     createWindow();

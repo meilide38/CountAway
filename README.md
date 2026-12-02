@@ -67,6 +67,11 @@ A Windows x64 build lives in [`desktop/`](desktop/) and is published from `deskt
 
 It reads and writes the same backup JSON as the Android app (schema `8`), so a file exported on the phone imports here and the other way round. Data stays local in `%APPDATA%\CountAway\countdowns.json`.
 
+The desktop build also has:
+
+- **Launch at login** — run automatically when you sign in to Windows (Settings → General).
+- **WebDAV backup** — configure your own server folder (Settings → WebDAV), then back up to `CountAway-latest.json` or restore from it on any device. The password is encrypted with Windows DPAPI and stays on this computer.
+
 Build it yourself: `cd desktop && npm install && npm run dist`.
 
 ## Highlights
