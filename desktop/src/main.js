@@ -43,6 +43,7 @@ async function webDavRequest(method, body) {
   const headers = {};
   const auth = webDavAuth(settings);
   if (auth) headers.Authorization = auth;
+  if (method === 'PROPFIND') headers.Depth = '0';
   if (body !== undefined) headers['Content-Type'] = 'application/json; charset=utf-8';
   const response = await fetch(settings.url, { method, headers, body, signal: AbortSignal.timeout(20000), redirect: 'error' });
   if (!response.ok) throw new Error(`WebDAV ${method} 失败：HTTP ${response.status}`);
@@ -52,8 +53,9 @@ async function webDavRequest(method, body) {
 function saveSettings(input) {
   if (!input || typeof input !== 'object') throw new Error('设置无效');
   const url = input.url ? validateWebDavUrl(String(input.url).trim()) : '';
-  const username = String(input.username || '').slice(0, 512);
-  const password = String(input.password || '').slice(0, 2048);
+  const previous = readSettings();
+  const username = String(input.username === undefined ? previous.username : (input.username || '')).slice(0, 512);
+  const password = String(input.password || previous.password || '').slice(0, 2048);
   const autoStart = input.autoStart === true;
   const autoSync = input.autoSync === true;
   if ((username || password) && !safeStorage.isEncryptionAvailable()) throw new Error('系统安全存储不可用，无法安全保存 WebDAV 密码');
@@ -249,7 +251,7 @@ function registerIpc() {
   ipcMain.handle('settings:load', () => { const s = readSettings(); return { autoStart: s.autoStart, autoSync: s.autoSync, url: s.url, username: s.username, hasPassword: Boolean(s.password) }; });
   ipcMain.handle('settings:save', (event, input) => saveSettings(input));
   ipcMain.handle('webdav:test', async () => {
-    const response = await webDavRequest('OPTIONS');
+    const response = await webDavRequest('PROPFIND');
     return { ok: true, status: response.status };
   });
   ipcMain.handle('webdav:upload', async (event, events) => {
