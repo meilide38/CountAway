@@ -41,6 +41,7 @@ const I18N = {
     import: '导入',
     export: '导出',
     theme: '主题',
+    settings: '设置',
     about: '关于',
     searchPlaceholder: '搜索事件',
     newEvent: '新建事件',
@@ -130,6 +131,7 @@ const I18N = {
     import: 'Import',
     export: 'Export',
     theme: 'Theme',
+    settings: 'Settings',
     about: 'About',
     searchPlaceholder: 'Search events',
     newEvent: 'New event',
@@ -869,6 +871,100 @@ async function doImport() {
   toast(t('importDone', nextEvents.length));
 }
 
+
+/* ---------- desktop settings / WebDAV ---------- */
+async function openSettings() {
+  let saved;
+  try { saved = await window.countaway.loadSettings(); }
+  catch (error) { toast(error.message, true); return; }
+
+  const overlay = document.createElement('div');
+  overlay.className = 'modal';
+  overlay.style.zIndex = '70';
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  const sheet = document.createElement('section');
+  sheet.className = 'sheet';
+  sheet.style.width = 'min(560px, 100%)';
+
+  const head = document.createElement('div');
+  head.className = 'sheet-head';
+  const title = document.createElement('h2');
+  title.textContent = state.lang === 'zh' ? '桌面设置' : 'Desktop settings';
+  const close = document.createElement('button');
+  close.type = 'button'; close.className = 'icon-btn'; close.textContent = '×';
+  close.addEventListener('click', () => overlay.remove());
+  head.append(title, close);
+
+  const field = (labelText, type, value, placeholder) => {
+    const wrap = document.createElement('label'); wrap.className = 'field';
+    const label = document.createElement('span'); label.className = 'field-label'; label.textContent = labelText;
+    const input = document.createElement('input'); input.type = type; input.value = value || ''; input.placeholder = placeholder || '';
+    input.autocomplete = type === 'password' ? 'new-password' : 'off';
+    input.style.width = '100%'; input.style.height = '38px'; input.style.padding = '0 10px';
+    input.style.border = '1px solid var(--line)'; input.style.borderRadius = '9px';
+    input.style.background = 'var(--bg-deep)'; input.style.color = 'var(--fg)'; input.style.font = 'inherit';
+    wrap.append(label, input); return { wrap, input };
+  };
+  const url = field('WebDAV 文件地址（例如 https://example.com/remote.php/dav/files/user/CountAway.json）', 'url', saved.url);
+  const username = field(state.lang === 'zh' ? '用户名' : 'Username', 'text', saved.username);
+  const password = field(state.lang === 'zh' ? '密码 / 应用专用密码' : 'Password / app password', 'password', '', saved.hasPassword ? (state.lang === 'zh' ? '已保存；留空则保持不变' : 'Saved; leave blank to keep') : '');
+  const autoStartLabel = document.createElement('label'); autoStartLabel.className = 'field';
+  const autoStart = document.createElement('input'); autoStart.type = 'checkbox'; autoStart.checked = saved.autoStart;
+  const autoStartText = document.createElement('span'); autoStartText.textContent = state.lang === 'zh' ? 'Windows 登录时自动启动 CountAway' : 'Start CountAway when I sign in to Windows';
+  autoStartLabel.append(autoStart, autoStartText);
+  const autoSyncLabel = document.createElement('label'); autoSyncLabel.className = 'field';
+  const autoSync = document.createElement('input'); autoSync.type = 'checkbox'; autoSync.checked = saved.autoSync;
+  const autoSyncText = document.createElement('span'); autoSyncText.textContent = state.lang === 'zh' ? '每次本地保存后自动上传到 WebDAV' : 'Automatically upload after each local save';
+  autoSyncLabel.append(autoSync, autoSyncText);
+  const hint = document.createElement('p'); hint.className = 'about-note';
+  hint.textContent = state.lang === 'zh'
+    ? '密码使用 Windows 系统安全存储加密。自动同步仅上传，不会在启动时覆盖本地数据；下载会先显示合并/替换确认。建议使用 HTTPS。'
+    : 'Credentials are encrypted with Windows secure storage. Auto-sync uploads only; it never overwrites local data on startup. Downloads ask before merging or replacing. HTTPS is recommended.';
+  const status = document.createElement('p'); status.className = 'about-note'; status.setAttribute('role', 'status');
+  const foot = document.createElement('div'); foot.className = 'sheet-foot';
+  const download = document.createElement('button'); download.type = 'button'; download.className = 'ghost';
+  download.textContent = state.lang === 'zh' ? '从 WebDAV 下载' : 'Download';
+  const test = document.createElement('button'); test.type = 'button'; test.className = 'ghost';
+  test.textContent = state.lang === 'zh' ? '测试连接' : 'Test connection';
+  const spacer = document.createElement('div'); spacer.className = 'spacer';
+  const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'ghost';
+  cancel.textContent = t('cancel'); cancel.addEventListener('click', () => overlay.remove());
+  const save = document.createElement('button'); save.type = 'button'; save.className = 'primary';
+  save.textContent = t('save');
+  const saveValues = async () => window.countaway.saveSettings({
+    url: url.input.value.trim(), username: username.input.value, password: password.input.value,
+    autoStart: autoStart.checked, autoSync: autoSync.checked,
+  });
+  save.addEventListener('click', async () => {
+    try { await saveValues(); status.textContent = state.lang === 'zh' ? '设置已保存' : 'Settings saved'; password.input.value = ''; }
+    catch (error) { status.textContent = error.message; }
+  });
+  test.addEventListener('click', async () => {
+    try { await saveValues(); await window.countaway.testWebDav(); status.textContent = state.lang === 'zh' ? '连接成功' : 'Connection successful'; password.input.value = ''; }
+    catch (error) { status.textContent = error.message; }
+  });
+  download.addEventListener('click', async () => {
+    try {
+      await saveValues();
+      const raw = await window.countaway.downloadWebDav();
+      const incoming = S.parsePayload(raw);
+      const choice = await confirmDialog(
+        state.lang === 'zh' ? '下载 WebDAV 备份' : 'Download WebDAV backup',
+        t('importBody', incoming.length),
+        [{ label: t('cancel'), value: null }, { label: t('importMerge'), value: 'merge' }, { label: t('importReplace'), value: 'replace', danger: true }],
+      );
+      if (choice === null) return;
+      const next = choice === 'replace' ? incoming : S.mergeEvents(state.events, incoming);
+      await persist(next); render(); status.textContent = t('importDone', next.length);
+    } catch (error) { status.textContent = (state.lang === 'zh' ? '下载失败：' : 'Download failed: ') + error.message; }
+  });
+  foot.append(download, test, spacer, cancel, save);
+  sheet.append(head, url.wrap, username.wrap, password.wrap, autoStartLabel, autoSyncLabel, hint, status, foot);
+  backdrop.addEventListener('click', () => overlay.remove());
+  overlay.append(backdrop, sheet); document.body.append(overlay);
+}
+
 /* ---------- boot ---------- */
 
 function bindEvents() {
@@ -890,6 +986,7 @@ function bindEvents() {
   $('btn-import').addEventListener('click', doImport);
   $('btn-export').addEventListener('click', doExport);
   $('btn-theme').addEventListener('click', cycleTheme);
+  $('btn-settings').addEventListener('click', openSettings);
   $('btn-about').addEventListener('click', openAbout);
   $('btn-lang').addEventListener('click', () => {
     state.lang = state.lang === 'zh' ? 'en' : 'zh';
