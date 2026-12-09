@@ -324,7 +324,10 @@ class MainActivity : BaseActivity() {
                                 Toast.makeText(this, R.string.webdav_restored, Toast.LENGTH_LONG).show()
                                 refreshTemporalState(CountdownTime.snapshot())
                             },
-                            onFailure = { Toast.makeText(this, R.string.webdav_error_failed, Toast.LENGTH_LONG).show() },
+                            onFailure = { error ->
+                                runCatching { WebDavStore.update(app) { it.copy(lastError = webDavFailureName(error)) } }
+                                Toast.makeText(this, webDavErrorMessage(error), Toast.LENGTH_LONG).show()
+                            },
                         )
                         renderWebDavHome()
                     },
