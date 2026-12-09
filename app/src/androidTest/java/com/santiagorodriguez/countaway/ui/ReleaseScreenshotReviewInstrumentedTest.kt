@@ -506,8 +506,8 @@ class ReleaseScreenshotReviewInstrumentedTest {
                     prepare(activity.window.decorView)
                     assertEntirelyVisible(activity.findViewById(R.id.aboutAuthorCredit),
                         "About author/footer")
-                    assertEntirelyVisible(activity.findViewById(R.id.privacyButton),
-                        "About privacy link")
+                    assertEntirelyVisible(activity.findViewById(R.id.websiteButton),
+                        "About project homepage link")
                 }
                 SystemClock.sleep(3_000)
                 capture("4-about")
