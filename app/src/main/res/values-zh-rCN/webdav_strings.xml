@@ -14,6 +14,12 @@
     <string name="webdav_last_restored">最近恢复：%1$s</string>
     <string name="webdav_restore_never">还没有恢复记录。</string>
     <string name="webdav_versions_title">选择要恢复的备份版本</string>
+    <string name="webdav_home_unconfigured">尚未配置 WebDAV，点按钮进入设置。</string>
+    <string name="webdav_home_last_upload">最近上传：%1$s</string>
+    <string name="webdav_home_last_restore">最近恢复：%1$s</string>
+    <string name="webdav_home_error">同步失败：%1$s</string>
+    <string name="webdav_home_uploading">正在上传……</string>
+    <string name="webdav_home_restoring">正在读取备份……</string>
     <string name="webdav_description">把一份已验证的 JSON 副本上传到你自己的 WebDAV 服务器，并可在任何设备上恢复。</string>
     <string name="webdav_configured">WebDAV 已配置</string>
     <string name="webdav_not_configured">未配置</string>
