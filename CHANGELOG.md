@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+
+- Ship a Windows desktop build alongside Android: an installer and a portable executable that share the same event backup format.
+- Add WebDAV backup and restore to the Windows desktop app, plus optional launch at login.
+- Refresh the README with a Simplified Chinese edition, keeping the English original available as `README.en.md`.
+- Android build 1.4.0 (versionCode 17); the APK is signed with the same release key, so it installs over 1.3.0 and earlier.
+
 ## 1.3.0
 
 - Add Simplified Chinese (简体中文) as a fully translated interface language.
