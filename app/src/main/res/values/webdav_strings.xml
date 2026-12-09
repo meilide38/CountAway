@@ -2,6 +2,18 @@
 <resources>
     <string name="webdav_title">WebDAV backup</string>
     <string name="webdav_back">Back to About</string>
+    <string name="webdav_provider_label">Provider preset</string>
+    <string-array name="webdav_provider_names">
+        <item>Custom</item>
+        <item>Nextcloud</item>
+        <item>Nutstore</item>
+        <item>Koofr</item>
+        <item>pCloud (EU)</item>
+    </string-array>
+    <string name="webdav_provider_note">You can edit the URL after choosing a preset. For Nextcloud, replace the server host and USERNAME. Koofr requires an app-specific password.</string>
+    <string name="webdav_last_restored">Last restore: %1$s</string>
+    <string name="webdav_restore_never">No restore recorded yet.</string>
+    <string name="webdav_versions_title">Choose a backup version</string>
     <string name="webdav_description">Upload one verified JSON copy to your own WebDAV server and restore it on any device.</string>
     <string name="webdav_configured">WebDAV configured</string>
     <string name="webdav_not_configured">Not configured</string>
