@@ -6,9 +6,6 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
-import javax.xml.parsers.DocumentBuilderFactory
-import org.xml.sax.InputSource
-import java.io.StringReader
 import javax.net.ssl.SSLException
 
 /**
@@ -55,50 +52,6 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
                 out.toByteArray()
             }
             return String(bytes, StandardCharsets.UTF_8)
-        } finally {
-            connection.disconnect()
-        }
-    }
-
-    /** Lists CountAway versioned backups in this WebDAV folder. */
-    fun listBackups(): List<String> {
-        val connection = open(base, "PROPFIND")
-        connection.doOutput = true
-        connection.setRequestProperty("Depth", "1")
-        connection.setRequestProperty("Content-Type", "application/xml; charset=utf-8")
-        val body = "<?xml version=\"1.0\" encoding=\"utf-8\" ?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:resourcetype/></d:prop></d:propfind>"
-        try {
-            connection.outputStream.use { it.write(body.toByteArray(StandardCharsets.UTF_8)) }
-            val code = runCatching { connection.responseCode }.getOrElse { throw translate(it) }
-            if (code != 207 && code !in 200..299) {
-                when (code) {
-                    401, 403 -> throw WebDavException(Failure.AUTH, code)
-                    404 -> throw WebDavException(Failure.NOT_FOUND, code)
-                    else -> throw WebDavException(Failure.SERVER, code)
-                }
-            }
-            val xml = connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-            val factory = DocumentBuilderFactory.newInstance().apply {
-                isNamespaceAware = true
-                setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-                setFeature("http://xml.org/sax/features/external-general-entities", false)
-                setFeature("http://xml.org/sax/features/external-parameter-entities", false)
-                setExpandEntityReferences(false)
-            }
-            val document = factory.newDocumentBuilder().parse(InputSource(StringReader(xml)))
-            val hrefs = document.getElementsByTagNameNS("*", "href")
-            return buildList {
-                for (index in 0 until hrefs.length) {
-                    val href = hrefs.item(index).textContent ?: continue
-                    val path = runCatching { Uri.parse(href).lastPathSegment?.let(Uri::decode) }.getOrNull()
-                        ?: runCatching { URL(URL(base), href).path.substringAfterLast('/').let(Uri::decode) }.getOrNull()
-                    if (path != null && path.matches(Regex("CountAway-backup-[0-9]{13}\\.json"))) add(path)
-                }
-            }.distinct().sortedDescending()
-        } catch (error: WebDavException) {
-            throw error
-        } catch (error: Exception) {
-            throw translate(error)
         } finally {
             connection.disconnect()
         }
