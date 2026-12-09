@@ -1,6 +1,6 @@
 name: APK Release
 
-# 只做一件事：编译 release APK，用固定密钥签名，挂到 GitHub Release。
+# Legacy manual APK publisher. Stable releases must use .github/workflows/release.yml,\n# which verifies the repository's documented signing identity and release gates.
 # 签名密钥存在仓库 Secrets 里，永远不变 —— 因此后续版本可以直接覆盖安装。
 
 on:
@@ -10,9 +10,6 @@ on:
         description: "发布标签，留空则用 v<versionName>"
         required: false
         type: string
-  push:
-    tags:
-      - "v*"
 
 permissions:
   contents: write
