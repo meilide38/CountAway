@@ -1,0 +1,1 @@
+WebDAV a Android: consulta l’estat i els errors a l’inici, puja o restaura amb un toc, conserva les 10 còpies JSON més recents i tria predefinits per a Nextcloud, Nutstore, Koofr o pCloud. La pantalla Quant a enllaça a la pàgina del projecte.
