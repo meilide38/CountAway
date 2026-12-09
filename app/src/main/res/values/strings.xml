@@ -192,4 +192,21 @@
     <string name="auto_backup_recover">Recover backup settings</string>
     <string name="auto_backup_recover_title">Reset backup settings?</string>
     <string name="auto_backup_recover_message">This turns off automatic backups and requires a new folder choice. Existing backup files will not be deleted.</string>
+
+    <string name="action_back">Back</string>
+    <string name="calendar_title">Calendar</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_hint">Days with events show a dot. Tap a day to see what is happening.</string>
+    <string name="calendar_no_events">No events on this day</string>
+    <string name="calendar_open">Open calendar</string>
+    <string name="calendar_month_format">%1$d-%2$02d</string>
+    <string name="home_search_hint">Search events</string>
+    <string name="home_filter_all">All</string>
+    <string name="home_filter_countdown">Countdowns</string>
+    <string name="home_filter_count_up">Milestones</string>
+    <string name="home_filter_past">Past</string>
+    <string name="home_no_match_title">No matching events</string>
+    <string name="home_no_match_description">Try another keyword or filter.</string>
 </resources>

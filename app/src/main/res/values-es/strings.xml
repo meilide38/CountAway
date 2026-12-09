@@ -184,4 +184,21 @@
     <string name="auto_backup_recover">Restablecer configuración</string>
     <string name="auto_backup_recover_title">¿Restablecer copias automáticas?</string>
     <string name="auto_backup_recover_message">Se desactivarán las copias automáticas y tendrás que elegir la carpeta otra vez. Los archivos existentes no se borrarán.</string>
+
+    <string name="action_back">Atrás</string>
+    <string name="calendar_title">Calendario</string>
+    <string name="calendar_today">Hoy</string>
+    <string name="calendar_previous_month">Mes anterior</string>
+    <string name="calendar_next_month">Mes siguiente</string>
+    <string name="calendar_hint">Los días con eventos muestran un punto. Tocá un día para ver qué pasa.</string>
+    <string name="calendar_no_events">No hay eventos este día</string>
+    <string name="calendar_open">Abrir calendario</string>
+    <string name="calendar_month_format">%2$d/%1$d</string>
+    <string name="home_search_hint">Buscar eventos</string>
+    <string name="home_filter_all">Todos</string>
+    <string name="home_filter_countdown">Cuentas atrás</string>
+    <string name="home_filter_count_up">Hitos</string>
+    <string name="home_filter_past">Pasados</string>
+    <string name="home_no_match_title">Ningún evento coincide</string>
+    <string name="home_no_match_description">Probá con otra palabra o filtro.</string>
 </resources>

@@ -148,3 +148,4 @@ jobs:
             echo "- 包名: \`${PACKAGE_ID}\`"
             echo "- 产物: \`CountAway-v${{ steps.version.outputs.version }}.apk\`"
           } >> "${GITHUB_STEP_SUMMARY}"
+

@@ -189,4 +189,21 @@
     <string name="auto_backup_recover">恢复备份设置</string>
     <string name="auto_backup_recover_title">重置备份设置？</string>
     <string name="auto_backup_recover_message">这会关闭自动备份，并要求重新选择文件夹。已有的备份文件不会被删除。</string>
+
+    <string name="action_back">返回</string>
+    <string name="calendar_title">日历</string>
+    <string name="calendar_today">今天</string>
+    <string name="calendar_previous_month">上个月</string>
+    <string name="calendar_next_month">下个月</string>
+    <string name="calendar_hint">有事件的日子会显示圆点，点击某一天查看当天的安排。</string>
+    <string name="calendar_no_events">这天没有事件</string>
+    <string name="calendar_open">打开日历</string>
+    <string name="calendar_month_format">%1$d 年 %2$d 月</string>
+    <string name="home_search_hint">搜索事件</string>
+    <string name="home_filter_all">全部</string>
+    <string name="home_filter_countdown">倒数</string>
+    <string name="home_filter_count_up">正数</string>
+    <string name="home_filter_past">已过去</string>
+    <string name="home_no_match_title">没有匹配的事件</string>
+    <string name="home_no_match_description">换个关键词或筛选条件试试。</string>
 </resources>

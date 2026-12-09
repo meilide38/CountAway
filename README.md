@@ -35,11 +35,14 @@ CountAway 是一款简洁的 Android 倒数日应用，支持倒数、正数、�
 - **提醒**：为倒数事件设置本地提醒，到点不错过。
 - **桌面小组件**：把重要的日子放在桌面上，随时查看。
 - **自定义外观**：浅色、深色与跟随系统主题。
+- **日历视图**：按月查看所有事件，有事件的日子标圆点，点某天即可查看并编辑。
+- **搜索与筛选**：首页即时搜索，并按「全部 / 倒数 / 正数 / 已过去」筛选。
 - **数据自主**：本地存储 + JSON 备份，或接入你自己的 WebDAV 服务器。
 
 ## 下载
 
-前往 [GitHub Releases](https://github.com/meilide38/CountAway/releases) 下载 **CountAway** APK 并安装。
+前往 [GitHub Releases](https://github.com/meilide38/CountAway/releases) 下载 `CountAway-v<版本>.apk` 并安装（Android 8.0 及以上）。
+
 
 ## 隐私
 
@@ -67,5 +70,5 @@ CountAway 是一款简洁的 Android 倒数日应用，支持倒数、正数、�
 基于 Santiago Rodriguez / [Caja Personal](https://cajapersonal.org/) 的原始项目继续开发，本项目遵循 [Apache License 2.0](LICENSE) 发布。
 
 <p align="center">
-  <sub><a href="https://github.com/meilide38/CountAway">源码</a> · <a href="PRIVACY.md">隐私政策</a> · <a href="README.en.md">English</a></sub>
+  <sub><a href="https://cajapersonal.org/donate/">支持开发</a> · <a href="https://github.com/meilide38/CountAway">源码</a> · <a href="PRIVACY.md">隐私政策</a> · <a href="README.en.md">English</a></sub>
 </p>

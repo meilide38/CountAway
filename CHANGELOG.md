@@ -2,10 +2,12 @@
 
 ## 1.4.0
 
-- Ship a Windows desktop build alongside Android: an installer and a portable executable that share the same event backup format.
-- Add WebDAV backup and restore to the Windows desktop app, plus optional launch at login.
-- Refresh the README with a Simplified Chinese edition, keeping the English original available as `README.en.md`.
-- Android build 1.4.0 (versionCode 17); the APK is signed with the same release key, so it installs over 1.3.0 and earlier.
+- Android: add a month calendar screen. Days with events show a dot; tap a day to list its events and open one for editing.
+- Android: recurring events (weekly, monthly, yearly) are expanded into the calendar, with month-end and leap-day dates clamped safely.
+- Android: add search on Home, filtering the list as you type.
+- Android: add filter chips for all events, countdowns, milestones, and past events, with a clear empty state when nothing matches.
+- Release automation: the `v*` tag builds the signed APK and publishes it to GitHub Releases.
+- Android build 1.4.0 (versionCode 17), signed with the existing release key, so it installs over 1.3.0.
 
 ## 1.3.0
 

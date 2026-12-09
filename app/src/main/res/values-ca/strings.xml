@@ -184,4 +184,21 @@
     <string name="auto_backup_recover">Restableix els ajustos</string>
     <string name="auto_backup_recover_title">Vols restablir les còpies?</string>
     <string name="auto_backup_recover_message">Les còpies automàtiques es desactivaran i hauràs de triar la carpeta de nou. No s’esborraran els fitxers existents.</string>
+
+    <string name="action_back">Enrere</string>
+    <string name="calendar_title">Calendari</string>
+    <string name="calendar_today">Avui</string>
+    <string name="calendar_previous_month">Mes anterior</string>
+    <string name="calendar_next_month">Mes següent</string>
+    <string name="calendar_hint">Els dies amb esdeveniments mostren un punt. Toca un dia per veure què hi ha.</string>
+    <string name="calendar_no_events">No hi ha esdeveniments aquest dia</string>
+    <string name="calendar_open">Obre el calendari</string>
+    <string name="calendar_month_format">%2$d/%1$d</string>
+    <string name="home_search_hint">Cerca esdeveniments</string>
+    <string name="home_filter_all">Tots</string>
+    <string name="home_filter_countdown">Comptes enrere</string>
+    <string name="home_filter_count_up">Fites</string>
+    <string name="home_filter_past">Passats</string>
+    <string name="home_no_match_title">Cap esdeveniment coincideix</string>
+    <string name="home_no_match_description">Prova una altra paraula o filtre.</string>
 </resources>

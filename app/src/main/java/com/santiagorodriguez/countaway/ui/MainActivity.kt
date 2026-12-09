@@ -6,8 +6,11 @@ import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.EditText
 import android.widget.Button
 import android.widget.ListView
 import android.widget.TextView
@@ -46,6 +49,12 @@ class MainActivity : BaseActivity() {
     private var restoreLanguageFocus = false
     private var restoreLanguageAccessibilityFocus = false
     private lateinit var temporalInvalidationController: TemporalInvalidationController
+    private lateinit var searchInput: EditText
+    private lateinit var filterChips: Map<HomeFilter, TextView>
+    private var allEvents: List<CountdownEvent> = emptyList()
+    private var renderedToday: LocalDate = LocalDate.now()
+    private var activeFilter: HomeFilter = HomeFilter.ALL
+    private var searchQuery: String = ""
     private var loadGeneration = 0
     private val clockHandler = Handler(Looper.getMainLooper())
     private var clockVisible = false
@@ -90,6 +99,28 @@ class MainActivity : BaseActivity() {
         restoreLanguageAccessibilityFocus = savedInstanceState?.getBoolean(STATE_LANGUAGE_ACCESSIBILITY_FOCUS) ?: false
         temporalInvalidationController = TemporalInvalidationController(this, ::refreshTemporalState)
 
+        searchInput = findViewById(R.id.homeSearchInput)
+        filterChips = mapOf(
+            HomeFilter.ALL to findViewById(R.id.homeFilterAll),
+            HomeFilter.COUNTDOWN to findViewById(R.id.homeFilterCountdown),
+            HomeFilter.COUNT_UP to findViewById(R.id.homeFilterCountUp),
+            HomeFilter.PAST to findViewById(R.id.homeFilterPast),
+        )
+        searchInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(text: Editable?) {
+                searchQuery = text?.toString().orEmpty()
+                applyView()
+            }
+        })
+        filterChips.forEach { (candidate, chip) ->
+            chip.setOnClickListener { selectFilter(candidate) }
+        }
+        findViewById<View>(R.id.calendarButton).setOnClickListener {
+            startActivity(Intent(this, CalendarActivity::class.java))
+        }
+
         countdownList.adapter = adapter
         countdownList.emptyView = emptyState
         countdownList.setOnItemClickListener { _, _, position, _ -> openEditor(adapter.getItem(position)) }
@@ -97,6 +128,7 @@ class MainActivity : BaseActivity() {
             openWidgetPinSetup(adapter.getItem(position))
             true
         }
+        selectFilter(HomeFilter.ALL)
 
         addCountdownButton.setOnClickListener {
             startActivity(Intent(this, EditorActivity::class.java))
@@ -189,15 +221,15 @@ class MainActivity : BaseActivity() {
         when (result) {
             is CountdownLoadResult.Success -> {
                 eventActions.reconcileUndo(result.events)
-                adapter.submit(CountdownEventOrder.sortedForDisplay(result.events, today), today)
-                scheduleClockTick()
-                emptyStateIcon.visibility = View.VISIBLE
-                emptyTitle.setText(R.string.empty_title)
-                emptyDescription.setText(R.string.empty_description)
+                allEvents = result.events
+                renderedToday = today
                 countdownList.isEnabled = true
                 setAddEnabled(true)
+                applyView()
             }
             is CountdownLoadResult.Failure -> {
+                allEvents = emptyList()
+                renderedToday = today
                 adapter.submit(emptyList(), today)
                 clockHandler.removeCallbacks(clockTick)
                 emptyStateIcon.visibility = View.GONE
@@ -212,6 +244,39 @@ class MainActivity : BaseActivity() {
                 setAddEnabled(false)
             }
         }
+    }
+
+    private fun selectFilter(next: HomeFilter) {
+        activeFilter = next
+        filterChips.forEach { (candidate, chip) ->
+            val selected = candidate == activeFilter
+            chip.isSelected = selected
+            chip.setTextColor(getColor(if (selected) R.color.accent_text else R.color.secondary_text))
+        }
+        applyView()
+    }
+
+    /** Re-applies the active search text and filter to the loaded events. */
+    private fun applyView() {
+        val needle = searchQuery.trim()
+        val visible = allEvents.filter { event ->
+            activeFilter.matches(event, renderedToday) &&
+                (needle.isEmpty() || event.title.contains(needle, ignoreCase = true))
+        }
+        adapter.submit(CountdownEventOrder.sortedForDisplay(visible, renderedToday), renderedToday)
+        if (allEvents.isNotEmpty()) {
+            val narrowed = needle.isNotEmpty() || activeFilter != HomeFilter.ALL
+            if (visible.isEmpty() && narrowed) {
+                emptyStateIcon.visibility = View.GONE
+                emptyTitle.setText(R.string.home_no_match_title)
+                emptyDescription.setText(R.string.home_no_match_description)
+            } else {
+                emptyStateIcon.visibility = View.VISIBLE
+                emptyTitle.setText(R.string.empty_title)
+                emptyDescription.setText(R.string.empty_description)
+            }
+        }
+        scheduleClockTick()
     }
 
     private fun openEditor(event: CountdownEvent) {
