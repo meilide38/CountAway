@@ -3,6 +3,9 @@ package com.santiagorodriguez.countaway.ui
 import android.app.AlertDialog
 import android.os.Bundle
 import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Spinner
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -26,6 +29,7 @@ class WebDavSettingsActivity : BaseActivity() {
         val messageRes: Int = 0,
         val payload: String? = null,
         val count: Int = 0,
+        val versions: List<WebDavBackupEngine.BackupVersion>? = null,
     )
 
     private class Session {
@@ -37,6 +41,8 @@ class WebDavSettingsActivity : BaseActivity() {
     private lateinit var userField: EditText
     private lateinit var passField: EditText
     private lateinit var autoCheck: CheckBox
+    private lateinit var providerSpinner: Spinner
+    private var providerSelectionInitialized = false
     private var resumed = false
     private var pendingRestore: AlertDialog? = null
 
@@ -51,6 +57,32 @@ class WebDavSettingsActivity : BaseActivity() {
         userField = findViewById(R.id.webdavUser)
         passField = findViewById(R.id.webdavPassword)
         autoCheck = findViewById(R.id.webdavAuto)
+        providerSpinner = findViewById(R.id.webdavProvider)
+        ArrayAdapter.createFromResource(
+            this,
+            R.array.webdav_provider_names,
+            android.R.layout.simple_spinner_item,
+        ).also { adapter ->
+            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            providerSpinner.adapter = adapter
+        }
+        providerSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (!providerSelectionInitialized) {
+                    providerSelectionInitialized = true
+                    return
+                }
+                val preset = when (position) {
+                    1 -> "https://cloud.example.com/remote.php/dav/files/USERNAME/"
+                    2 -> "https://dav.jianguoyun.com/dav/"
+                    3 -> "https://app.koofr.net/dav/Koofr"
+                    4 -> "https://ewebdav.pcloud.com/"
+                    else -> null
+                }
+                if (preset != null) urlField.setText(preset)
+            }
+        }
 
         findViewById<View>(R.id.webdavBack).setOnClickListener { finish() }
         findViewById<Button>(R.id.webdavSave).setOnClickListener { saveAndTest() }
@@ -88,6 +120,7 @@ class WebDavSettingsActivity : BaseActivity() {
         userField.setText(state.config?.userName.orEmpty())
         passField.setText(state.config?.password.orEmpty())
         autoCheck.isChecked = state.autoBackup
+        providerSpinner.setSelection(0)
     }
 
     private fun saveAndTest() {
@@ -99,7 +132,7 @@ class WebDavSettingsActivity : BaseActivity() {
         }
         val normalized = if (url.endsWith("/")) url else "$url/"
         val app = applicationContext
-        val saved = runCatching {
+        runCatching {
             WebDavStore.write(app, WebDavStore.read(app).copy(
                 config = WebDavStore.Config(
                     baseUrl = normalized,
@@ -144,9 +177,14 @@ class WebDavSettingsActivity : BaseActivity() {
         if (session.work.running) return
         val app = applicationContext
         session.work.startDocument {
-            val payload = WebDavBackupEngine.fetchPayload(app)
-            val count = WebDavBackupEngine.previewCount(app, payload)
-            Outcome(payload = payload, count = count)
+            val versions = runCatching { WebDavBackupEngine.listBackups(app) }.getOrDefault(emptyList())
+            if (versions.isNotEmpty()) {
+                Outcome(versions = versions)
+            } else {
+                val payload = WebDavBackupEngine.fetchPayload(app)
+                val count = WebDavBackupEngine.previewCount(app, payload)
+                Outcome(payload = payload, count = count)
+            }
         }
         render()
     }
@@ -155,11 +193,42 @@ class WebDavSettingsActivity : BaseActivity() {
         if (!resumed || isFinishing || isDestroyed) return
         session.work.takeResult()?.fold(
             onSuccess = { outcome ->
-                if (outcome.payload != null) confirmRestore(outcome.payload, outcome.count)
-                else if (outcome.messageRes != 0) toast(outcome.messageRes)
+                when {
+                    outcome.versions != null -> chooseBackupVersion(outcome.versions)
+                    outcome.payload != null -> confirmRestore(outcome.payload, outcome.count)
+                    outcome.messageRes != 0 -> toast(outcome.messageRes)
+                }
             },
-            onFailure = { error -> toast(messageFor(error)) },
+            onFailure = { error ->
+                runCatching { WebDavStore.update(applicationContext) { it.copy(lastError = failureName(error)) } }
+                toast(messageFor(error))
+                render()
+            },
         )
+        render()
+    }
+
+    private fun chooseBackupVersion(versions: List<WebDavBackupEngine.BackupVersion>) {
+        val labels = versions.map { version ->
+            if (version.fileName == WebDavClient.FILE_NAME) getString(R.string.webdav_latest_backup)
+            else formatDate(version.timestamp)
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.webdav_versions_title)
+            .setItems(labels) { _, which -> loadVersion(versions[which].fileName) }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
+            .also { DialogPresentation.polish(it) }
+    }
+
+    private fun loadVersion(fileName: String) {
+        if (session.work.running) return
+        val app = applicationContext
+        session.work.startDocument {
+            val payload = WebDavBackupEngine.fetchPayload(app, fileName)
+            val count = WebDavBackupEngine.previewCount(app, payload)
+            Outcome(payload = payload, count = count)
+        }
         render()
     }
 
@@ -196,6 +265,10 @@ class WebDavSettingsActivity : BaseActivity() {
             if (state != null && state.lastVerified > 0L)
                 getString(R.string.webdav_last_verified, formatDate(state.lastVerified))
             else getString(R.string.webdav_never)
+        findViewById<TextView>(R.id.webdavRestored).text =
+            if (state != null && state.lastRestored > 0L)
+                getString(R.string.webdav_last_restored, formatDate(state.lastRestored))
+            else getString(R.string.webdav_restore_never)
         findViewById<TextView>(R.id.webdavStatus).setText(
             if (state?.config != null) R.string.webdav_configured else R.string.webdav_not_configured)
     }
@@ -207,6 +280,8 @@ class WebDavSettingsActivity : BaseActivity() {
         "NOT_FOUND" -> getString(R.string.webdav_error_not_found)
         "NETWORK" -> getString(R.string.webdav_error_network)
         "TLS" -> getString(R.string.webdav_error_tls)
+        "SERVER" -> getString(R.string.webdav_error_server)
+        "RETENTION" -> getString(R.string.webdav_error_retention)
         else -> getString(R.string.webdav_error_failed)
     }
 

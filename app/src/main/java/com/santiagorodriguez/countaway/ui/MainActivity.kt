@@ -32,6 +32,12 @@ import com.santiagorodriguez.countaway.widget.TimeWidgetProvider
 import com.santiagorodriguez.countaway.widget.WidgetPinSetupActivity
 import com.santiagorodriguez.countaway.widget.WidgetUpdateScheduler
 import java.time.LocalDate
+import android.widget.Toast
+import com.santiagorodriguez.countaway.webdav.WebDavBackupEngine
+import com.santiagorodriguez.countaway.webdav.WebDavClient
+import com.santiagorodriguez.countaway.webdav.WebDavStore
+import java.text.DateFormat
+import java.util.Date
 
 class MainActivity : BaseActivity() {
     private lateinit var repository: CountdownRepository
@@ -45,6 +51,7 @@ class MainActivity : BaseActivity() {
     private lateinit var addCountdownButton: Button
     private lateinit var languageButton: Button
     private lateinit var languageChooser: LanguageChooser
+    private var webDavBusy = false
     private lateinit var renderedLanguage: String
     private var restoreLanguageFocus = false
     private var restoreLanguageAccessibilityFocus = false
@@ -137,6 +144,8 @@ class MainActivity : BaseActivity() {
         findViewById<View>(R.id.aboutButton).setOnClickListener {
             startActivity(Intent(this, AboutActivity::class.java))
         }
+        findViewById<View>(R.id.webdavHomeUpload).setOnClickListener { uploadWebDavBackup() }
+        findViewById<View>(R.id.webdavHomeRestore).setOnClickListener { restoreWebDavBackup() }
     }
 
     override fun onRetainNonConfigurationInstance(): Any = eventActions.session
@@ -155,6 +164,7 @@ class MainActivity : BaseActivity() {
         eventActions.resume()
         languageChooser.render()
         renderThemeButton()
+        renderWebDavHome()
         if (restoreLanguageFocus || restoreLanguageAccessibilityFocus) {
             languageButton.requestFocus()
             if (restoreLanguageAccessibilityFocus) {
@@ -294,6 +304,149 @@ class MainActivity : BaseActivity() {
         addCountdownButton.isEnabled = enabled
         addCountdownButton.alpha = if (enabled) 1f else 0.45f
     }
+
+    private fun openWebDavSettings() {
+        startActivity(Intent(this, WebDavSettingsActivity::class.java))
+    }
+
+    private fun uploadWebDavBackup() {
+        if (webDavBusy) return
+        if (runCatching { WebDavStore.read(applicationContext).config == null }.getOrDefault(true)) {
+            openWebDavSettings()
+            return
+        }
+        webDavBusy = true
+        renderWebDavHome()
+        val app = applicationContext
+        com.santiagorodriguez.countaway.data.CountdownIo.submitDocument(
+            task = {
+                try {
+                    WebDavBackupEngine.backupNow(app)
+                } catch (error: Exception) {
+                    runCatching { WebDavStore.update(app) { it.copy(lastError = webDavFailureName(error)) } }
+                    throw error
+                }
+            },
+            onComplete = { result ->
+                webDavBusy = false
+                if (isFinishing || isDestroyed) return@submitDocument
+                result.fold(
+                    onSuccess = { Toast.makeText(this, R.string.webdav_uploaded, Toast.LENGTH_LONG).show() },
+                    onFailure = { Toast.makeText(this, webDavErrorMessage(it), Toast.LENGTH_LONG).show() },
+                )
+                renderWebDavHome()
+            },
+        )
+    }
+
+    private fun restoreWebDavBackup() {
+        if (webDavBusy) return
+        if (runCatching { WebDavStore.read(applicationContext).config == null }.getOrDefault(true)) {
+            openWebDavSettings()
+            return
+        }
+        webDavBusy = true
+        renderWebDavHome()
+        val app = applicationContext
+        com.santiagorodriguez.countaway.data.CountdownIo.submitDocument(
+            task = {
+                val version = runCatching { WebDavBackupEngine.listBackups(app).firstOrNull()?.fileName }
+                    .getOrNull()
+                val payload = WebDavBackupEngine.fetchPayload(app, version ?: WebDavClient.FILE_NAME)
+                payload to WebDavBackupEngine.previewCount(app, payload)
+            },
+            onComplete = { result ->
+                webDavBusy = false
+                if (isFinishing || isDestroyed) return@submitDocument
+                result.fold(
+                    onSuccess = { (payload, count) -> confirmHomeRestore(payload, count) },
+                    onFailure = { error ->
+                        runCatching { WebDavStore.update(app) { it.copy(lastError = webDavFailureName(error)) } }
+                        Toast.makeText(this, webDavErrorMessage(error), Toast.LENGTH_LONG).show()
+                        renderWebDavHome()
+                    },
+                )
+            },
+        )
+    }
+
+    private fun confirmHomeRestore(payload: String, count: Int) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.webdav_restore_confirm_title)
+            .setMessage(getString(R.string.webdav_restore_confirm_message, count))
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.webdav_restore_action) { _, _ ->
+                webDavBusy = true
+                renderWebDavHome()
+                val app = applicationContext
+                com.santiagorodriguez.countaway.data.CountdownIo.submit(
+                    task = { WebDavBackupEngine.applyRestore(app, payload) },
+                    onComplete = { result ->
+                        webDavBusy = false
+                        if (isFinishing || isDestroyed) return@submit
+                        result.fold(
+                            onSuccess = {
+                                Toast.makeText(this, R.string.webdav_restored, Toast.LENGTH_LONG).show()
+                                refreshTemporalState(CountdownTime.snapshot())
+                            },
+                            onFailure = { error ->
+                                runCatching { WebDavStore.update(app) { it.copy(lastError = webDavFailureName(error)) } }
+                                Toast.makeText(this, webDavErrorMessage(error), Toast.LENGTH_LONG).show()
+                            },
+                        )
+                        renderWebDavHome()
+                    },
+                )
+            }
+            .show()
+    }
+
+    private fun renderWebDavHome() {
+        if (!::countdownList.isInitialized || isFinishing || isDestroyed) return
+        val state = runCatching { WebDavStore.read(applicationContext) }.getOrNull()
+        val status = findViewById<TextView>(R.id.webdavHomeStatus)
+        val error = findViewById<TextView>(R.id.webdavHomeError)
+        if (state?.config == null) {
+            status.setText(R.string.webdav_home_unconfigured)
+            error.visibility = View.GONE
+        } else {
+            val lines = buildList {
+                add(
+                    if (state.lastVerified > 0L) getString(R.string.webdav_home_last_upload, formatWebDavDate(state.lastVerified))
+                    else getString(R.string.webdav_never),
+                )
+                if (state.lastRestored > 0L) {
+                    add(getString(R.string.webdav_home_last_restore, formatWebDavDate(state.lastRestored)))
+                }
+            }
+            status.text = lines.joinToString("\n")
+            val reason = state.lastError?.let(::webDavErrorText)
+            error.visibility = if (reason == null) View.GONE else View.VISIBLE
+            error.text = reason?.let { getString(R.string.webdav_home_error, it) }.orEmpty()
+        }
+        findViewById<View>(R.id.webdavHomeUpload).isEnabled = !webDavBusy
+        findViewById<View>(R.id.webdavHomeRestore).isEnabled = !webDavBusy
+    }
+
+    private fun formatWebDavDate(timestamp: Long): String =
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(timestamp))
+
+    private fun webDavFailureName(error: Throwable): String =
+        (error as? WebDavClient.WebDavException)?.failure?.name ?: "FAILED"
+
+    private fun webDavErrorText(code: String): String = when (code) {
+        "CONFIG" -> getString(R.string.webdav_error_config)
+        "AUTH" -> getString(R.string.webdav_error_auth)
+        "NOT_FOUND" -> getString(R.string.webdav_error_not_found)
+        "NETWORK" -> getString(R.string.webdav_error_network)
+        "TLS" -> getString(R.string.webdav_error_tls)
+        "SERVER" -> getString(R.string.webdav_error_server)
+        "RETENTION" -> getString(R.string.webdav_error_retention)
+        else -> getString(R.string.webdav_error_failed)
+    }
+
+    private fun webDavErrorMessage(error: Throwable): String =
+        webDavErrorText(webDavFailureName(error))
 
     private fun showThemePicker() {
         val anchor = findViewById<View>(R.id.themeButton)

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0
+
+- Add Android home-screen WebDAV status with last upload/restore times, visible failure reasons, and one-tap upload/restore actions.
+- Keep the latest 10 timestamped JSON backups on WebDAV alongside the compatible `CountAway-latest.json` file; include that shared latest file in restore choices.
+- Add editable Nextcloud, Nutstore, Koofr, and pCloud connection presets.
+- Retry failed history cleanup on later uploads and merge the remote version index before publishing updates.
+- Simplify the Android About page, link to the GitHub project homepage, and update the project attribution.
+- Keep cloud backups as plain JSON and encrypt WebDAV credentials locally with Android Keystore. Windows desktop is unchanged.
+
 ## 1.4.0
 
 - Android: add a month calendar screen. Days with events show a dot; tap a day to list its events and open one for editing.

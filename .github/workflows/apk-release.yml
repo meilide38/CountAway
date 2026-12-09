@@ -1,6 +1,7 @@
-name: APK Release
+name: Legacy APK Release (manual only)
 
-# 只做一件事：编译 release APK，用固定密钥签名，挂到 GitHub Release。
+# Legacy manual APK publisher. Stable releases must use .github/workflows/release.yml,
+# which verifies the repository's documented signing identity and release gates.
 # 签名密钥存在仓库 Secrets 里，永远不变 —— 因此后续版本可以直接覆盖安装。
 
 on:
@@ -10,9 +11,6 @@ on:
         description: "发布标签，留空则用 v<versionName>"
         required: false
         type: string
-  push:
-    tags:
-      - "v*"
 
 permissions:
   contents: write
@@ -148,4 +146,3 @@ jobs:
             echo "- 包名: \`${PACKAGE_ID}\`"
             echo "- 产物: \`CountAway-v${{ steps.version.outputs.version }}.apk\`"
           } >> "${GITHUB_STEP_SUMMARY}"
-

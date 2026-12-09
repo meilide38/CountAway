@@ -12,8 +12,8 @@
     <string name="backup_export_short">导出</string>
     <string name="backup_import_short">导入</string>
     <string name="about_support_project">支持这个项目</string>
-    <string name="about_author_name">Caja Personal 项目</string>
-    <string name="about_website">网站</string>
+    <string name="about_author_name">美丽的黑莓项目</string>
+    <string name="about_website">项目主页</string>
     <string name="about_privacy_policy">隐私</string>
     <string name="about_widget_long_press_hint">长按一个倒计时即可选择它的小组件样式。</string>
     <string name="about_calendar_reaction_1">搞定，冠军。没别的事了。</string>

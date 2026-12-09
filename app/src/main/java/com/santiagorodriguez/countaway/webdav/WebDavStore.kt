@@ -28,6 +28,7 @@ internal object WebDavStore {
         val dirtyRevision: Long = 0,
         val savedRevision: Long = 0,
         val lastVerified: Long = 0,
+        val lastRestored: Long = 0,
         val lastError: String? = null,
         val retryCount: Int = 0,
     ) {
@@ -89,6 +90,7 @@ internal object WebDavStore {
             dirtyRevision = o.optLong("dirtyRevision", 0),
             savedRevision = o.optLong("savedRevision", 0),
             lastVerified = o.optLong("lastVerified", 0),
+            lastRestored = o.optLong("lastRestored", 0),
             lastError = o.optString("lastError").takeIf(String::isNotBlank),
             retryCount = o.optInt("retryCount", 0).coerceAtLeast(0),
         )
@@ -104,6 +106,7 @@ internal object WebDavStore {
         put("dirtyRevision", state.dirtyRevision)
         put("savedRevision", state.savedRevision)
         put("lastVerified", state.lastVerified)
+        put("lastRestored", state.lastRestored)
         put("lastError", state.lastError ?: "")
         put("retryCount", state.retryCount)
     }
