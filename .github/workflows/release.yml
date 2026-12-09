@@ -22,7 +22,7 @@ on:
         type: string
 
 concurrency:
-  group: countaway-release-${{ github.ref }}
+  group: countaway-release-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
