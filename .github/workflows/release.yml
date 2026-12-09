@@ -56,20 +56,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-      - name: Validate localization sources
-        run: python3 scripts/verify-localizations.py
-
-      - name: Self-test Play screenshot staging
-        run: python3 scripts/test-play-screenshot-staging.py
-
-      - name: Prepare and validate reusable Play assets
+      - name: Locate changed Android files
         run: |
           set -euo pipefail
-          python3 scripts/prepare-play-assets.py --output-dir play-readiness/store-assets --include-phone-screenshots
-          python3 scripts/verify-play-assets.py icon play-readiness/store-assets/icon.png
-          python3 scripts/verify-play-assets.py feature play-readiness/store-assets/featureGraphic.png
-          python3 scripts/verify-play-assets.py screenshot play-readiness/store-assets/phoneScreenshots/*.png
-          (cd play-readiness/store-assets && sha256sum -c phoneScreenshots.sha256)
+          mkdir -p release-evidence
+          git show --pretty=format: --name-only --first-parent "${GITHUB_SHA}" |
+            sed '/^$/d' | sort -u |
+            tee "release-evidence/changed-files.txt"
+          echo "Release compilation scope: :app"
+
+      - name: Validate localization sources
+        run: python3 scripts/verify-localizations.py
 
       - name: Resolve release version
         id: version
@@ -185,6 +182,20 @@ jobs:
           printf 'VERSION_CODE=%s\n' "${VERSION_CODE}" >> "${GITHUB_ENV}"
           printf 'PREPARE_RELEASE=%s\n' "${PREPARE_RELEASE}" >> "${GITHUB_ENV}"
 
+      - name: Self-test Play screenshot staging
+        if: steps.version.outputs.prepare_release == 'true'
+        run: python3 scripts/test-play-screenshot-staging.py
+
+      - name: Prepare and validate reusable Play assets
+        if: steps.version.outputs.prepare_release == 'true'
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare-play-assets.py --output-dir play-readiness/store-assets --include-phone-screenshots
+          python3 scripts/verify-play-assets.py icon play-readiness/store-assets/icon.png
+          python3 scripts/verify-play-assets.py feature play-readiness/store-assets/featureGraphic.png
+          python3 scripts/verify-play-assets.py screenshot play-readiness/store-assets/phoneScreenshots/*.png
+          (cd play-readiness/store-assets && sha256sum -c phoneScreenshots.sha256)
+
       - name: Require fresh screenshots before drafting or publishing
         if: steps.version.outputs.prepare_release == 'true'
         run: python3 scripts/verify-release-screenshots.py --version "${{ steps.version.outputs.version }}"
@@ -198,6 +209,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
 
+      - name: Build release APK first
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --parallel --build-cache :app:assembleRelease --stacktrace
+          test -s app/build/outputs/apk/release/app-release-unsigned.apk
       - name: Validate source and runtime contracts
         run: |
           set -euo pipefail
@@ -398,22 +414,8 @@ jobs:
             python3 scripts/verify-readme-screenshots.py
           fi
 
-      - name: Locate changed Android files
-        run: |
-          set -euo pipefail
-          mkdir -p release-evidence
-          git show --pretty=format: --name-only --first-parent "${GITHUB_SHA}" |
-            sed '/^$/d' | sort -u |
-            tee "release-evidence/changed-files.txt"
-          echo "Release compilation scope: :app"
-
-      - name: Build release APK first
-        run: |
-          set -euo pipefail
-          ./gradlew --no-daemon --parallel --build-cache :app:assembleRelease --stacktrace
-          test -s app/build/outputs/apk/release/app-release-unsigned.apk
-          ./gradlew --no-daemon --parallel --build-cache :app:bundleRelease --stacktrace
-
+      - name: Build Play-readiness bundle
+        run: ./gradlew --no-daemon --parallel --build-cache :app:bundleRelease --stacktrace
       - name: Validate Play-readiness bundle
         env:
           VERSION: ${{ steps.version.outputs.version }}
