@@ -107,7 +107,7 @@ CountAway does not require an account and does not include advertising, analytic
 
 - **Manual JSON export/import:** move your events between devices or keep your own copy.
 - **Android automatic file backups:** opt in and save verified backup files to Downloads/CountAway or a folder you select. These files are not encrypted by CountAway.
-- **WebDAV:** connect your own server. CountAway uploads one file named `CountAway-latest.json`; the backup contains event data in plain JSON, so access to the server or file means access to your event titles and dates.
+- **WebDAV:** connect your own server. Android keeps the latest 10 timestamped JSON backups and a compatible `CountAway-latest.json` copy; the home screen shows upload/restore status and errors. Provider presets include Nextcloud, Nutstore, Koofr, and pCloud. Backups contain event data in plain JSON, so access to the server or files means access to your event titles and dates.
 
 Android stores WebDAV credentials encrypted with AES-GCM using Android Keystore and only accepts HTTPS server URLs. On Windows, the app uses Electron `safeStorage` when available; if the operating system does not provide encryption, the current fallback is Base64 encoding, which is **not encryption**. Use an HTTPS WebDAV endpoint, especially on untrusted networks.
 
@@ -120,8 +120,7 @@ Android and Windows use the same event backup format (**schema version 8**). Exp
 - Android events can be imported into the Windows app.
 - Windows events can be imported into Android.
 - During WebDAV restore, choose whether to merge the downloaded events or replace the current list.
-
-WebDAV uses a single latest-backup file. If you need historical versions, keep separate exported JSON copies or use versioning provided by your WebDAV storage service.
+- Android WebDAV retains up to ten timestamped backup versions in addition to the latest-backup compatibility file.
 
 ## Download
 
