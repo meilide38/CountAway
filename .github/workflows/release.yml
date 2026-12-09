@@ -131,7 +131,7 @@ jobs:
               fi
 
               VERSION="${APP_VERSION}"
-              EXPECTED_RELEASE_BRANCH="release/${VERSION}"
+              EXPECTED_RELEASE_BRANCH="release/android-${VERSION}"
               case "${REQUESTED_MODE}" in
                 release-candidate)
                   PREPARE_RELEASE="false"
@@ -151,7 +151,7 @@ jobs:
               ;;
             push)
               if [[ "${GITHUB_REF_TYPE}" == "branch" ]]; then
-                EXPECTED_RELEASE_BRANCH="release/${APP_VERSION}"
+                EXPECTED_RELEASE_BRANCH="release/android-${APP_VERSION}"
                 if [[ "${GITHUB_REF_NAME}" != "${EXPECTED_RELEASE_BRANCH}" ]]; then
                   echo "Candidate builds must run from ${EXPECTED_RELEASE_BRANCH}, got: ${GITHUB_REF_NAME}" >&2
                   exit 1
@@ -1531,7 +1531,7 @@ jobs:
 
           case "${GITHUB_EVENT_NAME}" in
             workflow_dispatch)
-              EXPECTED_RELEASE_BRANCH="release/${VERSION}"
+              EXPECTED_RELEASE_BRANCH="release/android-${VERSION}"
               if [[ "${GITHUB_REF_TYPE}" != "branch" ]]; then
                 echo "Manual draft release preparation must run from a branch, got: ${GITHUB_REF}" >&2
                 exit 1
@@ -1570,7 +1570,7 @@ jobs:
               fi
 
               git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
-              EXPECTED_RELEASE_BRANCH="release/${VERSION}"
+              EXPECTED_RELEASE_BRANCH="release/android-${VERSION}"
               RELEASE_BRANCH_SHA=""
               if git ls-remote --exit-code --heads origin "refs/heads/${EXPECTED_RELEASE_BRANCH}" >/dev/null 2>&1; then
                 git fetch --no-tags origin "+refs/heads/${EXPECTED_RELEASE_BRANCH}:refs/remotes/origin/${EXPECTED_RELEASE_BRANCH}"
