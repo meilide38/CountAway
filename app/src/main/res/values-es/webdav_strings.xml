@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="webdav_provider_label">Proveedor</string>
+    <string-array name="webdav_provider_names">
+        <item>Personalizado</item><item>Nextcloud</item><item>Nutstore</item><item>Koofr</item><item>pCloud (UE)</item>
+    </string-array>
+    <string name="webdav_provider_note">Puedes editar la URL después de elegir una opción. En Nextcloud, cambia el servidor y USERNAME. Nutstore y Koofr requieren contraseñas de aplicación; pCloud usa tu correo y contraseña.</string>
+    <string name="webdav_last_restored">Última restauración: %1$s</string>
+    <string name="webdav_restore_never">Todavía no hay restauraciones.</string>
+    <string name="webdav_versions_title">Elige una versión de copia</string>
+    <string name="webdav_home_upload">Subir ahora</string>
+    <string name="webdav_home_unconfigured">WebDAV no está configurado. Toca una acción para configurarlo.</string>
+    <string name="webdav_home_last_upload">Última subida: %1$s</string>
+    <string name="webdav_home_last_restore">Última restauración: %1$s</string>
+    <string name="webdav_home_error">Error de sincronización: %1$s</string>
+    <string name="webdav_home_uploading">Subiendo…</string>
+    <string name="webdav_home_restoring">Cargando copia…</string>
     <string name="webdav_title">Copia de seguridad WebDAV</string>
     <string name="webdav_back">Volver a Acerca de</string>
     <string name="webdav_description">Sube una copia JSON verificada a tu propio servidor WebDAV y restáurala en cualquier dispositivo.</string>
