@@ -42,10 +42,7 @@ class AboutActivity : BaseActivity() {
         findViewById<View>(R.id.addWidgetAction).setOnClickListener { showWidgetSetupHint() }
         findViewById<View>(R.id.stopCheckingAction).setOnClickListener { playCalendarMoment() }
         findViewById<View>(R.id.websiteButton).setOnClickListener {
-            openExternal(PROJECT_WEBSITE)
-        }
-        findViewById<View>(R.id.privacyButton).setOnClickListener {
-            openExternal(getString(R.string.privacy_policy_url))
+            openExternal(PROJECT_HOMEPAGE)
         }
         exportButton = findViewById(R.id.exportButton)
         importButton = findViewById(R.id.importButton)
@@ -56,9 +53,6 @@ class AboutActivity : BaseActivity() {
         }
         findViewById<View>(R.id.webdavBackupRow).setOnClickListener {
             startActivity(Intent(this, WebDavSettingsActivity::class.java))
-        }
-        findViewById<Button>(R.id.donateButton).setOnClickListener {
-            openExternal(DONATE_WEBSITE)
         }
 
         renderBackup()
@@ -74,7 +68,6 @@ class AboutActivity : BaseActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-
         if (requestCode == REQUEST_EXPORT || requestCode == REQUEST_IMPORT) {
             flow.pickerResult(if (resultCode == Activity.RESULT_OK) data?.data else null)
         }
@@ -269,8 +262,7 @@ class AboutActivity : BaseActivity() {
     }
 
     private companion object {
-        const val PROJECT_WEBSITE = "https://countaway.cajapersonal.org/"
-        const val DONATE_WEBSITE = "https://cajapersonal.org/donate/"
+        const val PROJECT_HOMEPAGE = "https://github.com/meilide38"
         const val REQUEST_EXPORT = 5101
         const val REQUEST_IMPORT = 5102
         const val STATE_CALENDAR_TAPS = "calendar_taps"
