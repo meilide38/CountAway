@@ -15,8 +15,8 @@
     <string name="backup_export_short">Export</string>
     <string name="backup_import_short">Import</string>
     <string name="about_support_project">Support the project</string>
-    <string name="about_author_name">A Caja Personal project</string>
-    <string name="about_website">Website</string>
+    <string name="about_author_name">美丽的黑莓项目</string>
+    <string name="about_website">Project homepage</string>
     <string name="about_privacy_policy">Privacy</string>
     <string name="privacy_policy_url" translatable="false">https://countaway.cajapersonal.org/privacy/</string>
     <string name="about_widget_long_press_hint">Long-press a countdown to choose its widget style.</string>
