@@ -132,7 +132,7 @@ class WebDavSettingsActivity : BaseActivity() {
         }
         val normalized = if (url.endsWith("/")) url else "$url/"
         val app = applicationContext
-        val saved = runCatching {
+        runCatching {
             WebDavStore.write(app, WebDavStore.read(app).copy(
                 config = WebDavStore.Config(
                     baseUrl = normalized,
@@ -199,7 +199,11 @@ class WebDavSettingsActivity : BaseActivity() {
                     outcome.messageRes != 0 -> toast(outcome.messageRes)
                 }
             },
-            onFailure = { error -> toast(messageFor(error)) },
+            onFailure = { error ->
+                runCatching { WebDavStore.update(applicationContext) { it.copy(lastError = failureName(error)) } }
+                toast(messageFor(error))
+                render()
+            },
         )
         render()
     }
