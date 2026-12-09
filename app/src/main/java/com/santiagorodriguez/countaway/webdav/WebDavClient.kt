@@ -9,15 +9,17 @@ import java.nio.charset.StandardCharsets
 import javax.net.ssl.SSLException
 
 /**
- * Minimal WebDAV client for JSON backup files. Uses standard PUT, GET and DELETE
- * requests; version history is tracked by a small JSON index in the same folder.
+ * Minimal WebDAV client for JSON backup files. Uses standard HTTP conditional PUT
+ * requests to coordinate concurrent Android writers of the shared version index.
  */
 internal class WebDavClient(private val config: WebDavStore.Config) {
 
-    enum class Failure { CONFIG, AUTH, NOT_FOUND, SERVER, NETWORK, TLS }
+    enum class Failure { CONFIG, AUTH, NOT_FOUND, SERVER, NETWORK, TLS, BUSY }
 
     class WebDavException(val failure: Failure, val httpCode: Int = 0) :
         Exception("WebDAV $failure ($httpCode)")
+
+    data class RemoteFile(val content: String, val etag: String?)
 
     private val base: String = config.baseUrl.trim().let {
         if (it.endsWith("/")) it else "$it/"
@@ -27,19 +29,71 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
         val connection = open(fileUrl(fileName), "PUT")
         connection.doOutput = true
         connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-        connection.setFixedLengthStreamingMode(payload.toByteArray(StandardCharsets.UTF_8).size)
+        val bytes = payload.toByteArray(StandardCharsets.UTF_8)
+        connection.setFixedLengthStreamingMode(bytes.size)
         try {
-            connection.outputStream.use { it.write(payload.toByteArray(StandardCharsets.UTF_8)) }
+            connection.outputStream.use { it.write(bytes) }
             requireSuccess(connection)
         } finally {
             connection.disconnect()
         }
     }
 
-    fun download(fileName: String): String {
+    /**
+     * Atomically creates a resource only when it does not already exist.
+     * A server that does not honor If-None-Match is rejected rather than silently
+     * allowing two clients to believe they own the same lock.
+     */
+    fun uploadIfAbsent(fileName: String, payload: String): Boolean {
+        val connection = open(fileUrl(fileName), "PUT")
+        connection.doOutput = true
+        connection.setRequestProperty("If-None-Match", "*")
+        connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        val bytes = payload.toByteArray(StandardCharsets.UTF_8)
+        connection.setFixedLengthStreamingMode(bytes.size)
+        try {
+            connection.outputStream.use { it.write(bytes) }
+            val code = runCatching { connection.responseCode }.getOrElse { throw translate(it) }
+            return when (code) {
+                201 -> true
+                412 -> false
+                401, 403 -> throw WebDavException(Failure.AUTH, code)
+                else -> throw WebDavException(Failure.BUSY, code)
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    /** Replaces a resource only while its ETag still matches the value read by this client. */
+    fun uploadIfMatch(fileName: String, payload: String, etag: String): Boolean {
+        val connection = open(fileUrl(fileName), "PUT")
+        connection.doOutput = true
+        connection.setRequestProperty("If-Match", etag)
+        connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        val bytes = payload.toByteArray(StandardCharsets.UTF_8)
+        connection.setFixedLengthStreamingMode(bytes.size)
+        try {
+            connection.outputStream.use { it.write(bytes) }
+            val code = runCatching { connection.responseCode }.getOrElse { throw translate(it) }
+            return when {
+                code in 200..299 -> true
+                code == 412 -> false
+                code == 401 || code == 403 -> throw WebDavException(Failure.AUTH, code)
+                else -> throw WebDavException(Failure.SERVER, code)
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    fun download(fileName: String): String = downloadWithEtag(fileName).content
+
+    fun downloadWithEtag(fileName: String): RemoteFile {
         val connection = open(fileUrl(fileName), "GET")
         try {
             requireSuccess(connection)
+            val etag = connection.getHeaderField("ETag")
             val bytes = connection.inputStream.use { stream ->
                 val buffer = ByteArray(16 * 1024)
                 val out = java.io.ByteArrayOutputStream()
@@ -51,7 +105,7 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
                 }
                 out.toByteArray()
             }
-            return String(bytes, StandardCharsets.UTF_8)
+            return RemoteFile(String(bytes, StandardCharsets.UTF_8), etag)
         } finally {
             connection.disconnect()
         }

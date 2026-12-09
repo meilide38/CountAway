@@ -442,6 +442,7 @@ class MainActivity : BaseActivity() {
         "TLS" -> getString(R.string.webdav_error_tls)
         "SERVER" -> getString(R.string.webdav_error_server)
         "RETENTION" -> getString(R.string.webdav_error_retention)
+        "BUSY" -> getString(R.string.webdav_error_busy)
         else -> getString(R.string.webdav_error_failed)
     }
 

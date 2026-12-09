@@ -19,6 +19,7 @@ internal object WebDavBackupEngine {
         val versions: List<BackupVersion> = emptyList(),
         val pendingDeletions: List<String> = emptyList(),
     )
+    private data class IndexLock(val token: String)
 
     private val lock = Any()
 
@@ -29,69 +30,75 @@ internal object WebDavBackupEngine {
         val payload = CountdownRepository(app).exportPayload()
         val digest = AutoBackupFiles.sha256(payload.toByteArray(StandardCharsets.UTF_8))
         val client = WebDavClient(config)
-        val initialIndex = readVersionIndex(client)
-        val timestamp = maxOf(System.currentTimeMillis(), (initialIndex.versions.firstOrNull()?.timestamp ?: 0L) + 1L)
-        val versionName = "CountAway-backup-$timestamp-${UUID.randomUUID().toString().take(8)}.json"
+        val indexLock = acquireIndexLock(client)
+        try {
+            val initialIndex = readVersionIndex(client)
+            val timestamp = maxOf(System.currentTimeMillis(), (initialIndex.versions.firstOrNull()?.timestamp ?: 0L) + 1L)
+            val versionName = "CountAway-backup-$timestamp-${UUID.randomUUID().toString().take(8)}.json"
 
-        client.upload(versionName, payload)
-        client.upload(WebDavClient.FILE_NAME, payload)
-        val echoed = client.download(WebDavClient.FILE_NAME)
-        CountdownStorageCodec.decodeForImport(echoed)
-        check(AutoBackupFiles.sha256(echoed.toByteArray(StandardCharsets.UTF_8)) == digest) {
-            "Remote copy does not match the uploaded backup"
-        }
+            client.upload(versionName, payload)
+            client.upload(WebDavClient.FILE_NAME, payload)
+            val echoed = client.download(WebDavClient.FILE_NAME)
+            CountdownStorageCodec.decodeForImport(echoed)
+            check(AutoBackupFiles.sha256(echoed.toByteArray(StandardCharsets.UTF_8)) == digest) {
+                "Remote copy does not match the uploaded backup"
+            }
 
-        // Re-read immediately before publishing so writes from other devices are merged.
-        val latestIndex = readVersionIndex(client)
-        val candidates = listOf(BackupVersion(versionName, timestamp)) + latestIndex.versions + initialIndex.versions
-        val retained = mergeVersions(candidates)
-        val retainedNames = retained.mapTo(mutableSetOf(), BackupVersion::fileName)
-        val evicted = candidates.distinctBy(BackupVersion::fileName)
-            .filterNot { it.fileName in retainedNames }
-            .map(BackupVersion::fileName)
-        val pending = (initialIndex.pendingDeletions + latestIndex.pendingDeletions + evicted).distinct()
-        writeVersionIndex(client, retained, pending)
-
-        // Keep failed DELETEs in the index so a later upload can retry them.
-        val failedDeletes = pending.filter { name -> runCatching { client.delete(name) }.isFailure }
-        val afterCleanup = readVersionIndex(client)
-        val finalCandidates = listOf(BackupVersion(versionName, timestamp)) + afterCleanup.versions + retained
-        val finalRetained = mergeVersions(finalCandidates)
-        val finalNames = finalRetained.mapTo(mutableSetOf(), BackupVersion::fileName)
-        val finalEvicted = finalCandidates.distinctBy(BackupVersion::fileName)
-            .filterNot { it.fileName in finalNames }
-            .map(BackupVersion::fileName)
-        val concurrentPending = afterCleanup.pendingDeletions.filterNot { it in pending }
-        val finalPending = (failedDeletes + concurrentPending + finalEvicted).distinct()
-        writeVersionIndex(client, finalRetained, finalPending)
-
-        // A concurrent writer may replace the index after our first PUT. Repair once
-        // by merging the observed index with this upload before considering it committed.
-        var confirmed = readVersionIndex(client)
-        if (confirmed.versions.none { it.fileName == versionName }) {
-            val repaired = mergeVersions(confirmed.versions + finalRetained + BackupVersion(versionName, timestamp))
-            val repairedNames = repaired.mapTo(mutableSetOf(), BackupVersion::fileName)
-            val repairEvicted = (confirmed.versions + finalRetained)
-                .distinctBy(BackupVersion::fileName)
-                .filterNot { it.fileName in repairedNames }
+            // The conditional lock serializes index writers across devices.
+            val latestIndex = readVersionIndex(client)
+            val candidates = listOf(BackupVersion(versionName, timestamp)) + latestIndex.versions + initialIndex.versions
+            val retained = mergeVersions(candidates)
+            val retainedNames = retained.mapTo(mutableSetOf(), BackupVersion::fileName)
+            val evicted = candidates.distinctBy(BackupVersion::fileName)
+                .filterNot { it.fileName in retainedNames }
                 .map(BackupVersion::fileName)
-            writeVersionIndex(client, repaired, (finalPending + repairEvicted).distinct())
-            confirmed = readVersionIndex(client)
-        }
-        check(confirmed.versions.any { it.fileName == versionName }) {
-            "The remote backup index could not be updated"
-        }
+            val pending = (initialIndex.pendingDeletions + latestIndex.pendingDeletions + evicted).distinct()
+            writeVersionIndex(client, retained, pending, indexLock)
 
-        val verifiedAt = System.currentTimeMillis()
-        WebDavStore.update(app) {
-            it.copy(
-                savedRevision = state.dirtyRevision,
-                lastVerified = verifiedAt,
-                lastError = if (confirmed.pendingDeletions.isEmpty()) null else "RETENTION",
-                retryCount = 0,
-            )
+            // Keep failed DELETEs in the index so a later upload can retry them.
+            val failedDeletes = pending.filter { name ->
+                renewIndexLock(client, indexLock)
+                runCatching { client.delete(name) }.isFailure
+            }
+            val afterCleanup = readVersionIndex(client)
+            val finalCandidates = listOf(BackupVersion(versionName, timestamp)) + afterCleanup.versions + retained
+            val finalRetained = mergeVersions(finalCandidates)
+            val finalNames = finalRetained.mapTo(mutableSetOf(), BackupVersion::fileName)
+            val finalEvicted = finalCandidates.distinctBy(BackupVersion::fileName)
+                .filterNot { it.fileName in finalNames }
+                .map(BackupVersion::fileName)
+            val concurrentPending = afterCleanup.pendingDeletions.filterNot { it in pending }
+            val finalPending = (failedDeletes + concurrentPending + finalEvicted).distinct()
+            writeVersionIndex(client, finalRetained, finalPending, indexLock)
+
+            var confirmed = readVersionIndex(client)
+            if (confirmed.versions.none { it.fileName == versionName }) {
+                val repaired = mergeVersions(confirmed.versions + finalRetained + BackupVersion(versionName, timestamp))
+                val repairedNames = repaired.mapTo(mutableSetOf(), BackupVersion::fileName)
+                val repairEvicted = (confirmed.versions + finalRetained)
+                    .distinctBy(BackupVersion::fileName)
+                    .filterNot { it.fileName in repairedNames }
+                    .map(BackupVersion::fileName)
+                writeVersionIndex(client, repaired, (finalPending + repairEvicted).distinct(), indexLock)
+                confirmed = readVersionIndex(client)
+            }
+            check(confirmed.versions.any { it.fileName == versionName }) {
+                "The remote backup index could not be updated"
+            }
+
+            val verifiedAt = System.currentTimeMillis()
+            WebDavStore.update(app) {
+                it.copy(
+                    savedRevision = state.dirtyRevision,
+                    lastVerified = verifiedAt,
+                    lastError = if (confirmed.pendingDeletions.isEmpty()) null else "RETENTION",
+                    retryCount = 0,
+                )
+            }
+            Outcome(true, verifiedAt)
+        } finally {
+            releaseIndexLock(client, indexLock)
         }
-        Outcome(true, verifiedAt)
     }
 
     /** Best-effort periodic upload; never throws so the SAF worker can still finish. */
@@ -152,6 +159,68 @@ internal object WebDavBackupEngine {
         }
     }
 
+    private fun acquireIndexLock(client: WebDavClient): IndexLock {
+        val token = UUID.randomUUID().toString()
+        repeat(LOCK_ATTEMPTS) {
+            val now = System.currentTimeMillis()
+            val existing = try {
+                client.downloadWithEtag(LOCK_FILE_NAME)
+            } catch (error: WebDavClient.WebDavException) {
+                if (error.failure == WebDavClient.Failure.NOT_FOUND) null else throw error
+            }
+
+            if (existing == null) {
+                val payload = lockPayload(token, now + LOCK_TTL_MS)
+                if (client.uploadIfAbsent(LOCK_FILE_NAME, payload)) {
+                    val confirmed = client.downloadWithEtag(LOCK_FILE_NAME)
+                    if (lockToken(confirmed.content) == token) return IndexLock(token)
+                }
+            } else {
+                val expiresAt = lockExpiry(existing.content)
+                if (expiresAt <= now) {
+                    val payload = lockPayload(token, now + LOCK_TTL_MS)
+                    val etag = existing.etag
+                    if (etag != null && client.uploadIfMatch(LOCK_FILE_NAME, payload, etag)) {
+                        val confirmed = client.downloadWithEtag(LOCK_FILE_NAME)
+                        if (lockToken(confirmed.content) == token) return IndexLock(token)
+                    } else if (etag == null) {
+                        // Without an ETag, deleting an expired lock is safe only after
+                        // its lease has elapsed; conditional creation still arbitrates contenders.
+                        runCatching { client.delete(LOCK_FILE_NAME) }
+                    }
+                }
+            }
+            Thread.sleep(LOCK_RETRY_DELAY_MS)
+        }
+        throw WebDavClient.WebDavException(WebDavClient.Failure.BUSY, 423)
+    }
+
+    private fun renewIndexLock(client: WebDavClient, lock: IndexLock) {
+        val current = client.downloadWithEtag(LOCK_FILE_NAME)
+        if (lockToken(current.content) != lock.token) {
+            throw WebDavClient.WebDavException(WebDavClient.Failure.BUSY, 423)
+        }
+        val etag = current.etag ?: "*"
+        val renewed = lockPayload(lock.token, System.currentTimeMillis() + LOCK_TTL_MS)
+        if (!client.uploadIfMatch(LOCK_FILE_NAME, renewed, etag)) {
+            throw WebDavClient.WebDavException(WebDavClient.Failure.BUSY, 423)
+        }
+    }
+
+    private fun releaseIndexLock(client: WebDavClient, lock: IndexLock) {
+        val current = runCatching { client.downloadWithEtag(LOCK_FILE_NAME) }.getOrNull() ?: return
+        if (lockToken(current.content) != lock.token) return
+        val etag = current.etag ?: "*"
+        runCatching { client.uploadIfMatch(LOCK_FILE_NAME, lockPayload(lock.token, 0L), etag) }
+    }
+
+    private fun lockPayload(token: String, expiresAt: Long): String =
+        JSONObject().put("token", token).put("expiresAt", expiresAt).toString()
+
+    private fun lockToken(raw: String): String? = runCatching { JSONObject(raw).optString("token").takeIf(String::isNotBlank) }.getOrNull()
+
+    private fun lockExpiry(raw: String): Long = runCatching { JSONObject(raw).optLong("expiresAt", 0L) }.getOrDefault(0L)
+
     private fun readVersionIndex(client: WebDavClient): VersionIndex {
         val raw = try {
             client.download(INDEX_FILE_NAME)
@@ -186,7 +255,13 @@ internal object WebDavBackupEngine {
         return VersionIndex(versions, deletions)
     }
 
-    private fun writeVersionIndex(client: WebDavClient, versions: List<BackupVersion>, pending: List<String>) {
+    private fun writeVersionIndex(
+        client: WebDavClient,
+        versions: List<BackupVersion>,
+        pending: List<String>,
+        lock: IndexLock,
+    ) {
+        renewIndexLock(client, lock)
         val index = JSONObject().apply {
             put("version", INDEX_VERSION)
             put("versions", JSONArray().apply {
@@ -210,4 +285,8 @@ internal object WebDavBackupEngine {
     private const val MAX_VERSIONS = 10
     private const val INDEX_VERSION = 1
     private const val INDEX_FILE_NAME = "CountAway-versions.json"
+    private const val LOCK_FILE_NAME = "CountAway-versions.lock"
+    private const val LOCK_TTL_MS = 5 * 60 * 1000L
+    private const val LOCK_ATTEMPTS = 20
+    private const val LOCK_RETRY_DELAY_MS = 500L
 }
