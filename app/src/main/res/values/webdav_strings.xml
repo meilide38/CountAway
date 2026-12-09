@@ -10,7 +10,7 @@
         <item>Koofr</item>
         <item>pCloud (EU)</item>
     </string-array>
-    <string name="webdav_provider_note">You can edit the URL after choosing a preset. For Nextcloud, replace the server host and USERNAME. Koofr requires an app-specific password.</string>
+    <string name="webdav_provider_note">You can edit the URL after choosing a preset. Replace the Nextcloud host and USERNAME. Nutstore and Koofr require app-specific passwords; pCloud uses your account email and password.</string>
     <string name="webdav_last_restored">Last restore: %1$s</string>
     <string name="webdav_restore_never">No restore recorded yet.</string>
     <string name="webdav_versions_title">Choose a backup version</string>
