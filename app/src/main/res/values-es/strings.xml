@@ -195,10 +195,6 @@
     <string name="calendar_open">Abrir calendario</string>
     <string name="calendar_month_format">%2$d/%1$d</string>
     <string name="home_search_hint">Buscar eventos</string>
-    <string name="home_filter_all">Todos</string>
-    <string name="home_filter_countdown">Cuentas atrás</string>
-    <string name="home_filter_count_up">Hitos</string>
-    <string name="home_filter_past">Pasados</string>
     <string name="home_no_match_title">Ningún evento coincide</string>
-    <string name="home_no_match_description">Probá con otra palabra o filtro.</string>
+    <string name="home_no_match_description">Probá con otra palabra.</string>
 </resources>
