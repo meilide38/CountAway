@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0
+
+- Remove the Home calendar shortcut and the All, Countdown, Milestones, and Past filter chips.
+- Keep Home keyword search and the existing chronological event ordering.
+- Streamline signed Android release builds: run `:app:assembleRelease` first, reuse Gradle caches, and limit release compilation to the Android app module.
+
 ## 1.5.0
 
 - Add Android home-screen WebDAV status with last upload/restore times, visible failure reasons, and one-tap upload/restore actions.
