@@ -194,7 +194,7 @@ internal object WebDavBackupEngine {
                     put(JSONObject().put("fileName", item.fileName).put("timestamp", item.timestamp))
                 }
             })
-            put("pendingDeletions", JSONArray().apply { pending.forEach(::put) })
+            put("pendingDeletions", JSONArray().apply { pending.forEach { put(it) } })
         }
         client.upload(INDEX_FILE_NAME, index.toString())
     }
