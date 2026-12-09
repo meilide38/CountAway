@@ -37,6 +37,17 @@ CountAway 是一款简洁的 Android 倒数日应用，支持倒数、正数、�
 - **自定义外观**：浅色、深色与跟随系统主题。
 - **数据自主**：本地存储 + JSON 备份，或接入你自己的 WebDAV 服务器。
 
+## 截图
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="CountAway 首页倒数日列表" width="32%" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="CountAway 倒数事件详情" width="32%" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="CountAway 新建事件" width="32%" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="CountAway 事件提醒设置" width="32%" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="CountAway 桌面小组件" width="32%" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" alt="CountAway 应用设置页面" width="32%" />
+</p>
+
 ## 下载
 
 前往 [GitHub Releases](https://github.com/meilide38/CountAway/releases) 下载 **CountAway** APK 并安装。
