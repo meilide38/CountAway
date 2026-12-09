@@ -375,6 +375,7 @@ class MainActivity : BaseActivity() {
         "NOT_FOUND" -> getString(R.string.webdav_error_not_found)
         "NETWORK" -> getString(R.string.webdav_error_network)
         "TLS" -> getString(R.string.webdav_error_tls)
+        "SERVER" -> getString(R.string.webdav_error_server)
         else -> getString(R.string.webdav_error_failed)
     }
 
