@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets
 /** Uploads and restores one verified JSON document; never runs on the UI thread. */
 internal object WebDavBackupEngine {
     data class Outcome(val uploaded: Boolean, val verifiedAt: Long)
+    data class BackupVersion(val fileName: String, val timestamp: Long)
 
     private val lock = Any()
 
@@ -21,6 +22,8 @@ internal object WebDavBackupEngine {
         val payload = CountdownRepository(app).exportPayload()
         val digest = AutoBackupFiles.sha256(payload.toByteArray(StandardCharsets.UTF_8))
         val client = WebDavClient(config)
+        val versionName = "CountAway-backup-${System.currentTimeMillis()}.json"
+        client.upload(versionName, payload)
         client.upload(WebDavClient.FILE_NAME, payload)
         val echoed = client.download(WebDavClient.FILE_NAME)
         CountdownStorageCodec.decodeForImport(echoed)
@@ -30,6 +33,9 @@ internal object WebDavBackupEngine {
         val verifiedAt = System.currentTimeMillis()
         WebDavStore.update(app) {
             it.copy(savedRevision = state.dirtyRevision, lastVerified = verifiedAt, lastError = null, retryCount = 0)
+        }
+        runCatching {
+            client.listBackups().drop(WebDavBackupEngine.MAX_VERSIONS).forEach(client::delete)
         }
         Outcome(true, verifiedAt)
     }
@@ -51,11 +57,20 @@ internal object WebDavBackupEngine {
         WebDavClient(config).probe()
     }
 
-    /** Downloads the remote document and validates it without touching stored events. */
-    fun fetchPayload(context: Context): String {
+    fun listBackups(context: Context): List<BackupVersion> {
         val config = WebDavStore.read(context.applicationContext).config
             ?: throw WebDavClient.WebDavException(WebDavClient.Failure.CONFIG)
-        val payload = WebDavClient(config).download(WebDavClient.FILE_NAME)
+        return WebDavClient(config).listBackups().mapNotNull { name ->
+            name.removePrefix("CountAway-backup-").removeSuffix(".json").toLongOrNull()
+                ?.let { BackupVersion(name, it) }
+        }.sortedByDescending(BackupVersion::timestamp).take(MAX_VERSIONS)
+    }
+
+    /** Downloads the selected remote document and validates it without touching stored events. */
+    fun fetchPayload(context: Context, fileName: String = WebDavClient.FILE_NAME): String {
+        val config = WebDavStore.read(context.applicationContext).config
+            ?: throw WebDavClient.WebDavException(WebDavClient.Failure.CONFIG)
+        val payload = WebDavClient(config).download(fileName)
         CountdownStorageCodec.decodeForImport(payload)
         return payload
     }
@@ -70,8 +85,11 @@ internal object WebDavBackupEngine {
         try {
             snapshot.write(payload)
             CountdownMutations(app).applyImport(snapshot)
+            WebDavStore.update(app) { it.copy(lastRestored = System.currentTimeMillis(), lastError = null) }
         } finally {
             snapshot.clear()
         }
     }
+
+    private const val MAX_VERSIONS = 10
 }
