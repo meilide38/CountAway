@@ -92,7 +92,7 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
                     val href = hrefs.item(index).textContent ?: continue
                     val path = runCatching { Uri.parse(href).lastPathSegment?.let(Uri::decode) }.getOrNull()
                         ?: runCatching { URL(URL(base), href).path.substringAfterLast('/').let(Uri::decode) }.getOrNull()
-                    if (path != null && path.matches(Regex("CountAway-backup-[0-9]{13}\\\\.json"))) add(path)
+                    if (path != null && path.matches(Regex("CountAway-backup-[0-9]{13}\\.json"))) add(path)
                 }
             }.distinct().sortedDescending()
         } catch (error: WebDavException) {
