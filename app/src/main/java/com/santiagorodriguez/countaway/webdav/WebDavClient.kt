@@ -9,8 +9,8 @@ import java.nio.charset.StandardCharsets
 import javax.net.ssl.SSLException
 
 /**
- * Minimal WebDAV client: one stable file per account, uploaded with PUT and read
- * back with GET. No XML parsing, no directory listing, no provider-specific quirks.
+ * Minimal WebDAV client for JSON backup files. Uses standard PUT, GET and DELETE
+ * requests; version history is tracked by a small JSON index in the same folder.
  */
 internal class WebDavClient(private val config: WebDavStore.Config) {
 
