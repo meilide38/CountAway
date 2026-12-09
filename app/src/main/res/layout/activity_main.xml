@@ -132,7 +132,7 @@
                 android:layout_height="40dp"
                 android:layout_weight="1"
                 android:minHeight="40dp"
-                android:text="@string/webdav_backup_now" />
+                android:text="@string/webdav_home_upload" />
 
             <Button
                 android:id="@+id/webdavHomeRestore"
