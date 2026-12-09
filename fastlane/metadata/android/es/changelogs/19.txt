@@ -1,0 +1,1 @@
+Se elimina el acceso directo al calendario y los filtros de Inicio. Se mantienen la búsqueda por palabras clave y la copia WebDAV.

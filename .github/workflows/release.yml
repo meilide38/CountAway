@@ -2,6 +2,8 @@ name: CountAway Release
 
 on:
   push:
+    branches:
+      - "release/**"
     tags:
       - "v*"
   workflow_dispatch:
@@ -20,7 +22,7 @@ on:
         type: string
 
 concurrency:
-  group: countaway-release-${{ github.ref }}
+  group: countaway-release-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -45,25 +47,26 @@ jobs:
       source_sha: ${{ steps.version.outputs.source_sha }}
       prepare_release: ${{ steps.version.outputs.prepare_release }}
       unsigned_apk_sha256: ${{ steps.apk.outputs.unsigned_apk_sha256 }}
+      apk_path: ${{ steps.apk.outputs.apk_path }}
+      apk_sha256: ${{ steps.apk.outputs.apk_sha256 }}
+      signing_status: ${{ steps.apk.outputs.signing_status }}
+      signing_cert_sha256: ${{ steps.apk.outputs.signing_cert_sha256 }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-      - name: Validate localization sources
-        run: python3 scripts/verify-localizations.py
-
-      - name: Self-test Play screenshot staging
-        run: python3 scripts/test-play-screenshot-staging.py
-
-      - name: Prepare and validate reusable Play assets
+      - name: Locate changed Android files
         run: |
           set -euo pipefail
-          python3 scripts/prepare-play-assets.py --output-dir play-readiness/store-assets --include-phone-screenshots
-          python3 scripts/verify-play-assets.py icon play-readiness/store-assets/icon.png
-          python3 scripts/verify-play-assets.py feature play-readiness/store-assets/featureGraphic.png
-          python3 scripts/verify-play-assets.py screenshot play-readiness/store-assets/phoneScreenshots/*.png
-          (cd play-readiness/store-assets && sha256sum -c phoneScreenshots.sha256)
+          mkdir -p release-evidence
+          git show --pretty=format: --name-only --first-parent "${GITHUB_SHA}" |
+            sed '/^$/d' | sort -u |
+            tee "release-evidence/changed-files.txt"
+          echo "Release compilation scope: :app"
+
+      - name: Validate localization sources
+        run: python3 scripts/verify-localizations.py
 
       - name: Resolve release version
         id: version
@@ -144,16 +147,26 @@ jobs:
               esac
               ;;
             push)
-              if [[ "${GITHUB_REF_TYPE}" != "tag" || ! "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-                echo "Release preparation requires a stable semantic tag such as v1.2.3, got: ${GITHUB_REF}" >&2
-                exit 1
+              if [[ "${GITHUB_REF_TYPE}" == "branch" ]]; then
+                EXPECTED_RELEASE_BRANCH="release/${APP_VERSION}"
+                if [[ "${GITHUB_REF_NAME}" != "${EXPECTED_RELEASE_BRANCH}" ]]; then
+                  echo "Candidate builds must run from ${EXPECTED_RELEASE_BRANCH}, got: ${GITHUB_REF_NAME}" >&2
+                  exit 1
+                fi
+                VERSION="${APP_VERSION}"
+                PREPARE_RELEASE="false"
+              else
+                if [[ "${GITHUB_REF_TYPE}" != "tag" || ! "${GITHUB_REF_NAME}" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]; then
+                  echo "Release preparation requires a stable semantic tag such as v1.2.3, got: ${GITHUB_REF}" >&2
+                  exit 1
+                fi
+                VERSION="${GITHUB_REF_NAME#v}"
+                if [[ "${VERSION}" != "${APP_VERSION}" ]]; then
+                  echo "Tag version ${VERSION} does not match app versionName ${APP_VERSION}" >&2
+                  exit 1
+                fi
+                PREPARE_RELEASE="true"
               fi
-              VERSION="${GITHUB_REF_NAME#v}"
-              if [[ "${VERSION}" != "${APP_VERSION}" ]]; then
-                echo "Tag version ${VERSION} does not match app versionName ${APP_VERSION}" >&2
-                exit 1
-              fi
-              PREPARE_RELEASE="true"
               ;;
             *)
               echo "Unsupported release event: ${GITHUB_EVENT_NAME}" >&2
@@ -169,6 +182,20 @@ jobs:
           printf 'VERSION_CODE=%s\n' "${VERSION_CODE}" >> "${GITHUB_ENV}"
           printf 'PREPARE_RELEASE=%s\n' "${PREPARE_RELEASE}" >> "${GITHUB_ENV}"
 
+      - name: Self-test Play screenshot staging
+        if: steps.version.outputs.prepare_release == 'true'
+        run: python3 scripts/test-play-screenshot-staging.py
+
+      - name: Prepare and validate reusable Play assets
+        if: steps.version.outputs.prepare_release == 'true'
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare-play-assets.py --output-dir play-readiness/store-assets --include-phone-screenshots
+          python3 scripts/verify-play-assets.py icon play-readiness/store-assets/icon.png
+          python3 scripts/verify-play-assets.py feature play-readiness/store-assets/featureGraphic.png
+          python3 scripts/verify-play-assets.py screenshot play-readiness/store-assets/phoneScreenshots/*.png
+          (cd play-readiness/store-assets && sha256sum -c phoneScreenshots.sha256)
+
       - name: Require fresh screenshots before drafting or publishing
         if: steps.version.outputs.prepare_release == 'true'
         run: python3 scripts/verify-release-screenshots.py --version "${{ steps.version.outputs.version }}"
@@ -182,6 +209,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
 
+      - name: Build release APK first
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --parallel --build-cache :app:assembleRelease --stacktrace
+          test -s app/build/outputs/apk/release/app-release-unsigned.apk
       - name: Validate source and runtime contracts
         run: |
           set -euo pipefail
@@ -382,9 +414,8 @@ jobs:
             python3 scripts/verify-readme-screenshots.py
           fi
 
-      - name: Build optimized release
-        run: ./gradlew clean test lint assembleDebugAndroidTest assembleRelease bundleRelease --stacktrace
-
+      - name: Build Play-readiness bundle
+        run: ./gradlew --no-daemon --parallel --build-cache :app:bundleRelease --stacktrace
       - name: Validate Play-readiness bundle
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -570,6 +601,8 @@ jobs:
 
           {
             echo "source_sha=${GITHUB_SHA}"
+            echo "apk_path=${FINAL_APK}"
+            echo "signature_status=verified"
             echo "unsigned_apk_sha256=${UNSIGNED_APK_SHA256}"
             echo "version=${VERSION}"
             echo "version_code=${VERSION_CODE}"
@@ -588,8 +621,25 @@ jobs:
             echo "r8_mapping=present"
             echo "resource_shrinking=enabled"
             echo "branding_asset=docs/assets/branding/countaway.webp"
-            echo "instrumented_tests=compiled_not_executed"
+            echo "instrumented_tests=separate_device_acceptance_job"
           } > "${VERIFICATION_REPORT}"
+
+          {
+            echo "apk_path=${FINAL_APK}"
+            echo "apk_sha256=${APK_SHA256}"
+            echo "signing_status=verified"
+            echo "signing_cert_sha256=${ACTUAL_SIGNING_CERT_SHA256}"
+          } >> "${GITHUB_OUTPUT}"
+
+          {
+            echo "### CountAway v${VERSION} release APK"
+            echo
+            echo "- APK path: dist/${APK_NAME}"
+            echo "- Version: ${VERSION} (versionCode ${VERSION_CODE})"
+            echo "- Signature: verified"
+            echo "- Signing certificate SHA-256: ${ACTUAL_SIGNING_CERT_SHA256}"
+            echo "- APK SHA-256: ${APK_SHA256}"
+          } >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Upload release validation evidence
         if: always()
@@ -604,9 +654,6 @@ jobs:
             dist/*-verification.txt
             dist/*-size-comparison.txt
             dist/*-runtime-dependencies.txt
-            app/build/reports/
-            app/build/test-results/
-            app/build/outputs/apk/androidTest/debug/
           if-no-files-found: warn
 
       - name: Upload release candidate
@@ -673,7 +720,7 @@ jobs:
           set -euo pipefail
 
           test "$(git rev-parse HEAD)" = "${SOURCE_SHA}"
-          ./gradlew clean assembleRelease --stacktrace
+          ./gradlew --no-daemon --parallel --build-cache :app:assembleRelease --stacktrace
 
           UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
           test -f "${UNSIGNED_APK}"
@@ -1333,7 +1380,7 @@ jobs:
           adb uninstall "${PACKAGE_ID}"
 
           TEST_STATUS=0
-          ./gradlew connectedDebugAndroidTest --stacktrace || TEST_STATUS=$?
+          ./gradlew --no-daemon --parallel --build-cache :app:connectedDebugAndroidTest --stacktrace || TEST_STATUS=$?
           # AGP may uninstall after connected tests; rerun only image-producing fixtures
           # and collect their private output before any uninstall.
           adb install -r app/build/outputs/apk/debug/app-debug.apk

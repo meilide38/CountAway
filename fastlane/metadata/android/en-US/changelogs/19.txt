@@ -1,0 +1,1 @@
+Remove the Home calendar shortcut and filter chips. Keep keyword search and WebDAV backup and restore.

@@ -203,10 +203,6 @@
     <string name="calendar_open">Open calendar</string>
     <string name="calendar_month_format">%1$d-%2$02d</string>
     <string name="home_search_hint">Search events</string>
-    <string name="home_filter_all">All</string>
-    <string name="home_filter_countdown">Countdowns</string>
-    <string name="home_filter_count_up">Milestones</string>
-    <string name="home_filter_past">Past</string>
     <string name="home_no_match_title">No matching events</string>
-    <string name="home_no_match_description">Try another keyword or filter.</string>
+    <string name="home_no_match_description">Try another keyword.</string>
 </resources>

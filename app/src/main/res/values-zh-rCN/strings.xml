@@ -200,10 +200,6 @@
     <string name="calendar_open">打开日历</string>
     <string name="calendar_month_format">%1$d 年 %2$d 月</string>
     <string name="home_search_hint">搜索事件</string>
-    <string name="home_filter_all">全部</string>
-    <string name="home_filter_countdown">倒数</string>
-    <string name="home_filter_count_up">正数</string>
-    <string name="home_filter_past">已过去</string>
     <string name="home_no_match_title">没有匹配的事件</string>
-    <string name="home_no_match_description">换个关键词或筛选条件试试。</string>
+    <string name="home_no_match_description">换个关键词试试。</string>
 </resources>
