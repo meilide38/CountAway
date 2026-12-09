@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0
+
+- Add Android home-screen WebDAV status with last upload/restore times, visible failure reasons, and one-tap upload/restore actions.
+- Keep the latest 10 timestamped JSON backups on WebDAV while retaining the compatible `CountAway-latest.json` file.
+- Add editable Nextcloud, Nutstore, Koofr, and pCloud connection presets.
+- Simplify the About page, link to the GitHub project homepage, and update the project attribution.
+- Keep cloud backups as plain JSON and encrypt WebDAV credentials locally with Android Keystore. Windows desktop is unchanged.
+
 ## 1.3.0
 
 - Add Simplified Chinese (简体中文) as a fully translated interface language.
