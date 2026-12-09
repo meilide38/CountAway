@@ -2,6 +2,18 @@
 <resources>
     <string name="webdav_title">WebDAV 备份</string>
     <string name="webdav_back">返回“关于”</string>
+    <string name="webdav_provider_label">服务商预设</string>
+    <string-array name="webdav_provider_names">
+        <item>自定义</item>
+        <item>Nextcloud</item>
+        <item>坚果云</item>
+        <item>Koofr</item>
+        <item>pCloud（欧洲区）</item>
+    </string-array>
+    <string name="webdav_provider_note">选择后仍可修改地址。Nextcloud 需要替换服务器域名和 USERNAME；Koofr 需要使用应用专用密码。</string>
+    <string name="webdav_last_restored">最近恢复：%1$s</string>
+    <string name="webdav_restore_never">还没有恢复记录。</string>
+    <string name="webdav_versions_title">选择要恢复的备份版本</string>
     <string name="webdav_description">把一份已验证的 JSON 副本上传到你自己的 WebDAV 服务器，并可在任何设备上恢复。</string>
     <string name="webdav_configured">WebDAV 已配置</string>
     <string name="webdav_not_configured">未配置</string>
