@@ -14,6 +14,12 @@
     <string name="webdav_last_restored">Last restore: %1$s</string>
     <string name="webdav_restore_never">No restore recorded yet.</string>
     <string name="webdav_versions_title">Choose a backup version</string>
+    <string name="webdav_home_unconfigured">WebDAV is not configured. Tap an action to set it up.</string>
+    <string name="webdav_home_last_upload">Last upload: %1$s</string>
+    <string name="webdav_home_last_restore">Last restore: %1$s</string>
+    <string name="webdav_home_error">Sync failed: %1$s</string>
+    <string name="webdav_home_uploading">Uploading…</string>
+    <string name="webdav_home_restoring">Loading backup…</string>
     <string name="webdav_description">Upload one verified JSON copy to your own WebDAV server and restore it on any device.</string>
     <string name="webdav_configured">WebDAV configured</string>
     <string name="webdav_not_configured">Not configured</string>
