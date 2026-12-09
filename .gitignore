@@ -10,3 +10,7 @@
 app/build/
 *.jks
 *.keystore
+
+# Python bytecode
+__pycache__/
+*.pyc
