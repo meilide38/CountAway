@@ -126,6 +126,23 @@ internal class WebDavClient(private val config: WebDavStore.Config) {
         }
     }
 
+    /** Deletes a resource only while its ETag still matches the value read by this client. */
+    fun deleteIfMatch(fileName: String, etag: String): Boolean {
+        val connection = open(fileUrl(fileName), "DELETE")
+        connection.setRequestProperty("If-Match", etag)
+        try {
+            val code = runCatching { connection.responseCode }.getOrElse { throw translate(it) }
+            return when {
+                code in 200..299 || code == 404 -> true
+                code == 412 -> false
+                code == 401 || code == 403 -> throw WebDavException(Failure.AUTH, code)
+                else -> throw WebDavException(Failure.SERVER, code)
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     /** Confirms the folder exists and the credentials are accepted. */
     fun probe() {
         val connection = open(base, "OPTIONS")
