@@ -1,0 +1,1 @@
+Android WebDAV: see sync status and errors on Home, upload or restore in one tap, keep the latest 10 JSON backup versions, and choose Nextcloud, Nutstore, Koofr, or pCloud presets. About page now links to the project homepage.
