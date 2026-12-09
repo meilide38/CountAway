@@ -53,10 +53,14 @@ class BackupPrivacyContractInstrumentedTest {
             PackageManager.GET_PERMISSIONS,
         ).requestedPermissions?.toSet() ?: emptySet()
 
+        // WebDAV backup talks to a server the user configures, so the installed surface
+        // declares exactly the permissions that feature needs — nothing else.
         assertEquals(
             setOf(
                 Manifest.permission.RECEIVE_BOOT_COMPLETED,
                 Manifest.permission.POST_NOTIFICATIONS,
+                Manifest.permission.INTERNET,
+                Manifest.permission.ACCESS_NETWORK_STATE,
             ),
             requestedPermissions,
         )

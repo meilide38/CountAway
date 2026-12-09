@@ -44,6 +44,31 @@ CountAway 是一款简洁的 Android 倒数日应用，支持倒数、正数、�
 前往 [GitHub Releases](https://github.com/meilide38/CountAway/releases) 下载 `CountAway-v<版本>.apk` 并安装（Android 8.0 及以上）。
 
 
+## 截图
+
+<table>
+<tr>
+<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="CountAway Home in dark mode with countdown and count-up events" height="265" /></a></td>
+<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="CountAway event editor with a timed event" height="265" /></a></td>
+<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="CountAway classic day-widget style configuration" height="265" /></a></td>
+</tr>
+<tr>
+<td align="center"><strong>首页</strong></td>
+<td align="center"><strong>事件编辑</strong></td>
+<td align="center"><strong>小组件样式</strong></td>
+</tr>
+<tr>
+<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="CountAway About screen" height="265" /></a></td>
+<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="CountAway Home in light mode" height="265" /></a></td>
+<td align="center" valign="bottom"><a href="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" alt="CountAway widgets on an Android home screen" height="265" /></a></td>
+</tr>
+<tr>
+<td align="center"><strong>关于</strong></td>
+<td align="center"><strong>浅色模式</strong></td>
+<td align="center"><strong>桌面小组件</strong></td>
+</tr>
+</table>
+
 ## 隐私
 
 - 无需注册账号，不包含广告、统计或追踪 SDK。
