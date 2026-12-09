@@ -5,74 +5,22 @@
     android:orientation="vertical">
 
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@drawable/surface_card"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:padding="18dp">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:breakStrategy="balanced"
-            android:gravity="center"
-            android:lineSpacingExtra="2dp"
-            android:text="@string/about_donate_note"
-            android:textColor="@color/secondary_text"
-            android:textSize="12sp" />
-
-        <Button
-            android:id="@+id/donateButton"
-            style="@style/Widget.CountAway.SmallAction"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/about_support_project" />
-    </LinearLayout>
-
-    <LinearLayout
         android:id="@+id/projectLinksCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
         android:background="@drawable/surface_card"
         android:orientation="vertical"
         android:padding="12dp">
 
-        <LinearLayout
-            android:id="@+id/projectLinksRow"
+        <Button
+            android:id="@+id/websiteButton"
+            style="@style/Widget.CountAway.SmallAction"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/websiteButton"
-                style="@style/Widget.CountAway.SmallAction"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:drawableStart="@drawable/ic_about_website"
-                android:drawablePadding="6dp"
-                android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:text="@string/about_website" />
-
-            <Button
-                android:id="@+id/privacyButton"
-                style="@style/Widget.CountAway.SmallAction"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:drawableStart="@drawable/ic_about_privacy"
-                android:drawablePadding="6dp"
-                android:gravity="center"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:text="@string/about_privacy_policy" />
-        </LinearLayout>
+            android:drawableStart="@drawable/ic_about_website"
+            android:drawablePadding="6dp"
+            android:gravity="center"
+            android:text="@string/about_website" />
     </LinearLayout>
 
     <TextView

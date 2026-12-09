@@ -1,0 +1,1 @@
+WebDAV a Android: consulta l’estat i els errors a l’inici, puja o restaura amb un toc, conserva fins a 10 còpies JSON, restaura la darrera còpia compartida i tria predefinits per a Nextcloud, Nutstore, Koofr o pCloud. Es torna a provar la neteja de l’historial en pujades posteriors.

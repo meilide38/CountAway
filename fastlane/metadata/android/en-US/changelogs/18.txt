@@ -1,0 +1,1 @@
+Android WebDAV: see sync status and errors on Home, upload or restore in one tap, keep up to 10 JSON backup versions, restore the shared latest file, and choose Nextcloud, Nutstore, Koofr, or pCloud presets. Failed history cleanup is retried on later uploads.

@@ -1,0 +1,1 @@
+WebDAV en Android: consulta el estado y los errores en Inicio, sube o restaura con un toque, conserva hasta 10 copias JSON, restaura la última copia compartida y elige ajustes para Nextcloud, Nutstore, Koofr o pCloud. Se reintenta la limpieza del historial en próximas subidas.

@@ -17,49 +17,41 @@ import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class AboutLinksInstrumentedTest {
-    @Test fun websiteAndPrivacyAreCompactActionsBelowSupport() {
+    @Test fun aboutPageShowsOnlyTheProjectHomepageLink() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         ActivityScenario.launch<AboutActivity>(Intent(context, AboutActivity::class.java)).use { scenario ->
             scenario.onActivity { activity ->
                 val card = activity.findViewById<LinearLayout>(R.id.projectLinksCard)
-                val row = activity.findViewById<LinearLayout>(R.id.projectLinksRow)
                 val website = activity.findViewById<Button>(R.id.websiteButton)
-                val privacy = activity.findViewById<Button>(R.id.privacyButton)
                 val attribution = activity.findViewById<TextView>(R.id.aboutAuthorCredit)
 
-                assertSame(card, row.parent)
                 assertEquals(1, card.childCount)
-                assertSame(row, card.getChildAt(0))
-                assertSame(row, website.parent)
-                assertSame(row, privacy.parent)
+                assertSame(card, website.parent)
                 assertSame(card.parent, attribution.parent)
                 val parent = card.parent as LinearLayout
                 assertTrue(parent.indexOfChild(attribution) > parent.indexOfChild(card))
                 assertEquals(activity.getString(R.string.about_author_name), attribution.text.toString())
                 val installedVersion = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName
-                assertEquals(activity.getString(R.string.about_version_compact, installedVersion),
-                    activity.findViewById<TextView>(R.id.versionText).text.toString())
-                assertEquals(Gravity.CENTER_HORIZONTAL, attribution.gravity and Gravity.HORIZONTAL_GRAVITY_MASK)
+                assertEquals(
+                    activity.getString(R.string.about_version_compact, installedVersion),
+                    activity.findViewById<TextView>(R.id.versionText).text.toString(),
+                )
+                assertEquals(
+                    Gravity.CENTER_HORIZONTAL,
+                    attribution.gravity and Gravity.HORIZONTAL_GRAVITY_MASK,
+                )
 
                 assertNotNull(card.background)
                 assertEquals(activity.getString(R.string.about_website), website.text.toString())
-                assertEquals(activity.getString(R.string.about_privacy_policy), privacy.text.toString())
+                assertTrue(website.text.contains("项目") || website.text.contains("Project") ||
+                    website.text.contains("Pàgina") || website.text.contains("Página"))
                 assertFalse(website.text.contains("cajapersonal.org"))
 
                 val density = activity.resources.displayMetrics.density
-                val minTouchSize = (48 * density).toInt()
-                for (button in listOf(website, privacy)) {
-                    assertTrue(button.isClickable)
-                    assertTrue(button.isFocusable)
-                    assertTrue(button.minimumHeight >= minTouchSize)
-                    val icon = button.compoundDrawablesRelative[0] ?: throw AssertionError("Missing action icon")
-                    assertTrue(icon.intrinsicWidth in 1..(20 * density).toInt())
-                    assertTrue(icon.intrinsicHeight in 1..(20 * density).toInt())
-                    val params = button.layoutParams as LinearLayout.LayoutParams
-                    assertEquals(0, params.width)
-                    assertEquals(1f, params.weight, 0f)
-                }
+                assertTrue(website.isClickable)
+                assertTrue(website.isFocusable)
+                assertTrue(website.minimumHeight >= (48 * density).toInt())
             }
             instrumentation.waitForIdleSync()
             val evidenceDir = File(context.filesDir, "layout-evidence").apply { mkdirs() }

@@ -2,6 +2,26 @@
 <resources>
     <string name="webdav_title">WebDAV backup</string>
     <string name="webdav_back">Back to About</string>
+    <string name="webdav_provider_label">Provider preset</string>
+    <string-array name="webdav_provider_names">
+        <item>Custom</item>
+        <item>Nextcloud</item>
+        <item>Nutstore</item>
+        <item>Koofr</item>
+        <item>pCloud (EU)</item>
+    </string-array>
+    <string name="webdav_provider_note">You can edit the URL after choosing a preset. Replace the Nextcloud host and USERNAME. Nutstore and Koofr require app-specific passwords; pCloud uses your account email and password.</string>
+    <string name="webdav_last_restored">Last restore: %1$s</string>
+    <string name="webdav_restore_never">No restore recorded yet.</string>
+    <string name="webdav_latest_backup">Latest shared backup</string>
+    <string name="webdav_versions_title">Choose a backup version</string>
+    <string name="webdav_home_upload">Upload now</string>
+    <string name="webdav_home_unconfigured">WebDAV is not configured. Tap an action to set it up.</string>
+    <string name="webdav_home_last_upload">Last upload: %1$s</string>
+    <string name="webdav_home_last_restore">Last restore: %1$s</string>
+    <string name="webdav_home_error">Sync failed: %1$s</string>
+    <string name="webdav_home_uploading">Uploading…</string>
+    <string name="webdav_home_restoring">Loading backup…</string>
     <string name="webdav_description">Upload one verified JSON copy to your own WebDAV server and restore it on any device.</string>
     <string name="webdav_configured">WebDAV configured</string>
     <string name="webdav_not_configured">Not configured</string>
@@ -32,6 +52,7 @@
     <string name="webdav_error_network">Could not reach the server.</string>
     <string name="webdav_error_tls">The server certificate was rejected.</string>
     <string name="webdav_error_invalid">The remote file is not a valid CountAway backup.</string>
+    <string name="webdav_error_retention">Backup uploaded, but old versions could not all be deleted. Cleanup will retry after the next upload.</string>
     <string name="webdav_error_failed">The WebDAV backup failed.</string>
     <string name="webdav_privacy">Credentials are encrypted with Android Keystore and sent only to the HTTPS server you enter. The uploaded file is plain JSON containing your events.</string>
 </resources>
