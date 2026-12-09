@@ -1378,7 +1378,7 @@ jobs:
           adb uninstall "${PACKAGE_ID}"
 
           TEST_STATUS=0
-          ./gradlew connectedDebugAndroidTest --stacktrace || TEST_STATUS=$?
+          ./gradlew --no-daemon --parallel --build-cache :app:connectedDebugAndroidTest --stacktrace || TEST_STATUS=$?
           # AGP may uninstall after connected tests; rerun only image-producing fixtures
           # and collect their private output before any uninstall.
           adb install -r app/build/outputs/apk/debug/app-debug.apk
