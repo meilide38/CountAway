@@ -1,0 +1,1 @@
+Android WebDAV 更新：首页直接查看上次上传与恢复时间、失败原因，一键上传或恢复；云端最多保留 10 个带时间戳的 JSON 备份，可恢复 Windows 或旧版本写入的 CountAway-latest.json；新增 Nextcloud、坚果云、Koofr、pCloud 预设；清理失败的历史文件会在之后上传时重试。
