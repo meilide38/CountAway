@@ -173,7 +173,12 @@ internal object WebDavBackupEngine {
                 val payload = lockPayload(token, now + LOCK_TTL_MS)
                 if (client.uploadIfAbsent(LOCK_FILE_NAME, payload)) {
                     val confirmed = client.downloadWithEtag(LOCK_FILE_NAME)
-                    if (lockToken(confirmed.content) == token) return IndexLock(token)
+                    if (lockToken(confirmed.content) == token) {
+                        if (confirmed.etag != null) return IndexLock(token)
+                        // Without an ETag, ownership cannot be renewed or released safely.
+                        runCatching { client.delete(LOCK_FILE_NAME) }
+                        throw WebDavClient.WebDavException(WebDavClient.Failure.BUSY, 423)
+                    }
                 }
             } else {
                 val expiresAt = lockExpiry(existing.content)
@@ -183,10 +188,6 @@ internal object WebDavBackupEngine {
                     if (etag != null && client.uploadIfMatch(LOCK_FILE_NAME, payload, etag)) {
                         val confirmed = client.downloadWithEtag(LOCK_FILE_NAME)
                         if (lockToken(confirmed.content) == token) return IndexLock(token)
-                    } else if (etag == null) {
-                        // Without an ETag, deleting an expired lock is safe only after
-                        // its lease has elapsed; conditional creation still arbitrates contenders.
-                        runCatching { client.delete(LOCK_FILE_NAME) }
                     }
                 }
             }
@@ -200,7 +201,8 @@ internal object WebDavBackupEngine {
         if (lockToken(current.content) != lock.token) {
             throw WebDavClient.WebDavException(WebDavClient.Failure.BUSY, 423)
         }
-        val etag = current.etag ?: "*"
+        val etag = current.etag
+            ?: throw WebDavClient.WebDavException(WebDavClient.Failure.BUSY, 423)
         val renewed = lockPayload(lock.token, System.currentTimeMillis() + LOCK_TTL_MS)
         if (!client.uploadIfMatch(LOCK_FILE_NAME, renewed, etag)) {
             throw WebDavClient.WebDavException(WebDavClient.Failure.BUSY, 423)
@@ -210,8 +212,8 @@ internal object WebDavBackupEngine {
     private fun releaseIndexLock(client: WebDavClient, lock: IndexLock) {
         val current = runCatching { client.downloadWithEtag(LOCK_FILE_NAME) }.getOrNull() ?: return
         if (lockToken(current.content) != lock.token) return
-        val etag = current.etag ?: "*"
-        runCatching { client.uploadIfMatch(LOCK_FILE_NAME, lockPayload(lock.token, 0L), etag) }
+        val etag = current.etag ?: return
+        runCatching { client.deleteIfMatch(LOCK_FILE_NAME, etag) }
     }
 
     private fun lockPayload(token: String, expiresAt: Long): String =
