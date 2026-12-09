@@ -38,7 +38,7 @@ jobs:
       EXPECTED_FDROID_SIGNING_CERT_SHA256: "dfbf9e4ba5b71bc4f7e70ee58f514410f90fb1aee9e9ebe522af68ad93cad42a"
       PACKAGE_ID: "com.santiagorodriguez.countaway"
       PREVIOUS_PUBLIC_VERSION: "1.4.0"
-      PREVIOUS_PUBLIC_APK_BYTES: "619624"
+      PREVIOUS_PUBLIC_APK_BYTES: "632192"
     outputs:
       version: ${{ steps.version.outputs.version }}
       version_code: ${{ steps.version.outputs.version_code }}
@@ -770,8 +770,8 @@ jobs:
       SOURCE_SHA: ${{ needs.build-signed-apk.outputs.source_sha }}
       PREVIOUS_PUBLIC_VERSION: "1.4.0"
       PREVIOUS_PUBLIC_VERSION_CODE: "17"
-      PREVIOUS_PUBLIC_APK_SHA256: "edadb11c20074bb9c6bc078f720a58045d47b8e8d647d12f4172d97cedc3ce78"
-      PREVIOUS_PUBLIC_APK_BYTES: "619624"
+      PREVIOUS_PUBLIC_APK_SHA256: "c499ee9e7d6cc1062922695ee979650c16ea820a414f693cd226d48751a426d3"
+      PREVIOUS_PUBLIC_APK_BYTES: "632192"
 
     steps:
       - name: Checkout exact candidate source
