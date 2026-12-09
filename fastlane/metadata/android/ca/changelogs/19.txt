@@ -1,0 +1,1 @@
+S’elimina l’accés directe al calendari i els filtres de la pantalla d’inici. Es manté la cerca per paraules clau i la sincronització WebDAV.
