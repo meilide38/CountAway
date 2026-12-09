@@ -69,6 +69,15 @@
                 android:textColor="@color/secondary_text" />
 
             <TextView
+                android:id="@+id/webdavRestored"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/webdav_restore_never"
+                android:textSize="13sp"
+                android:textColor="@color/secondary_text" />
+
+            <TextView
                 android:id="@+id/webdavError"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
