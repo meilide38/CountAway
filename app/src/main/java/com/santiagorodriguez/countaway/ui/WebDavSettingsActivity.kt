@@ -294,6 +294,7 @@ class WebDavSettingsActivity : BaseActivity() {
             WebDavClient.Failure.NETWORK -> R.string.webdav_error_network
             WebDavClient.Failure.TLS -> R.string.webdav_error_tls
             WebDavClient.Failure.SERVER -> R.string.webdav_error_server
+            WebDavClient.Failure.BUSY -> R.string.webdav_error_busy
         }
         error is CountdownDataException && error.problem == CountdownDataProblem.UNSUPPORTED_SCHEMA ->
             R.string.backup_import_newer_version
