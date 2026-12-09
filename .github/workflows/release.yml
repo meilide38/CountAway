@@ -36,8 +36,8 @@ jobs:
       BUNDLETOOL_SHA256: "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
       EXPECTED_SIGNING_CERT_SHA256: "dfbf9e4ba5b71bc4f7e70ee58f514410f90fb1aee9e9ebe522af68ad93cad42a"
       PACKAGE_ID: "com.santiagorodriguez.countaway"
-      PREVIOUS_PUBLIC_VERSION: "1.2.5"
-      PREVIOUS_PUBLIC_APK_BYTES: "545056"
+      PREVIOUS_PUBLIC_VERSION: "1.4.0"
+      PREVIOUS_PUBLIC_APK_BYTES: "619624"
     outputs:
       version: ${{ steps.version.outputs.version }}
       version_code: ${{ steps.version.outputs.version_code }}
@@ -768,8 +768,8 @@ jobs:
       VERSION_CODE: ${{ needs.build-signed-apk.outputs.version_code }}
       SOURCE_SHA: ${{ needs.build-signed-apk.outputs.source_sha }}
       PREVIOUS_PUBLIC_VERSION: "1.2.5"
-      PREVIOUS_PUBLIC_VERSION_CODE: "14"
-      PREVIOUS_PUBLIC_APK_SHA256: "d17de425ec52576e8b11d0ece09e8f2174e4083f4386c81f8e12364ed680820f"
+      PREVIOUS_PUBLIC_VERSION_CODE: "17"
+      PREVIOUS_PUBLIC_APK_SHA256: "edadb11c20074bb9c6bc078f720a58045d47b8e8d647d12f4172d97cedc3ce78"
       PREVIOUS_PUBLIC_APK_BYTES: "545056"
 
     steps:
