@@ -146,16 +146,26 @@ jobs:
               esac
               ;;
             push)
-              if [[ "${GITHUB_REF_TYPE}" != "tag" || ! "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-                echo "Release preparation requires a stable semantic tag such as v1.2.3, got: ${GITHUB_REF}" >&2
-                exit 1
+              if [[ "${GITHUB_REF_TYPE}" == "branch" ]]; then
+                EXPECTED_RELEASE_BRANCH="release/${APP_VERSION}"
+                if [[ "${GITHUB_REF_NAME}" != "${EXPECTED_RELEASE_BRANCH}" ]]; then
+                  echo "Candidate builds must run from ${EXPECTED_RELEASE_BRANCH}, got: ${GITHUB_REF_NAME}" >&2
+                  exit 1
+                fi
+                VERSION="${APP_VERSION}"
+                PREPARE_RELEASE="false"
+              else
+                if [[ "${GITHUB_REF_TYPE}" != "tag" || ! "${GITHUB_REF_NAME}" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]; then
+                  echo "Release preparation requires a stable semantic tag such as v1.2.3, got: ${GITHUB_REF}" >&2
+                  exit 1
+                fi
+                VERSION="${GITHUB_REF_NAME#v}"
+                if [[ "${VERSION}" != "${APP_VERSION}" ]]; then
+                  echo "Tag version ${VERSION} does not match app versionName ${APP_VERSION}" >&2
+                  exit 1
+                fi
+                PREPARE_RELEASE="true"
               fi
-              VERSION="${GITHUB_REF_NAME#v}"
-              if [[ "${VERSION}" != "${APP_VERSION}" ]]; then
-                echo "Tag version ${VERSION} does not match app versionName ${APP_VERSION}" >&2
-                exit 1
-              fi
-              PREPARE_RELEASE="true"
               ;;
             *)
               echo "Unsupported release event: ${GITHUB_EVENT_NAME}" >&2
