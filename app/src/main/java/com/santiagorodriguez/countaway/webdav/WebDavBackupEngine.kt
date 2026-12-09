@@ -6,9 +6,11 @@ import com.santiagorodriguez.countaway.data.CountdownImportSnapshot
 import com.santiagorodriguez.countaway.data.CountdownMutations
 import com.santiagorodriguez.countaway.data.CountdownRepository
 import com.santiagorodriguez.countaway.data.CountdownStorageCodec
+import org.json.JSONArray
+import org.json.JSONObject
 import java.nio.charset.StandardCharsets
 
-/** Uploads and restores one verified JSON document; never runs on the UI thread. */
+/** Uploads and restores verified JSON documents; never runs on the UI thread. */
 internal object WebDavBackupEngine {
     data class Outcome(val uploaded: Boolean, val verifiedAt: Long)
     data class BackupVersion(val fileName: String, val timestamp: Long)
@@ -22,7 +24,10 @@ internal object WebDavBackupEngine {
         val payload = CountdownRepository(app).exportPayload()
         val digest = AutoBackupFiles.sha256(payload.toByteArray(StandardCharsets.UTF_8))
         val client = WebDavClient(config)
-        val versionName = "CountAway-backup-${System.currentTimeMillis()}.json"
+        val existing = readVersionIndex(client)
+        val timestamp = maxOf(System.currentTimeMillis(), (existing.firstOrNull()?.timestamp ?: 0L) + 1L)
+        val versionName = "CountAway-backup-$timestamp.json"
+
         client.upload(versionName, payload)
         client.upload(WebDavClient.FILE_NAME, payload)
         val echoed = client.download(WebDavClient.FILE_NAME)
@@ -30,12 +35,29 @@ internal object WebDavBackupEngine {
         check(AutoBackupFiles.sha256(echoed.toByteArray(StandardCharsets.UTF_8)) == digest) {
             "Remote copy does not match the uploaded backup"
         }
+
         val verifiedAt = System.currentTimeMillis()
+        val retained = (listOf(BackupVersion(versionName, timestamp)) + existing)
+            .distinctBy(BackupVersion::fileName)
+            .sortedByDescending(BackupVersion::timestamp)
+            .take(MAX_VERSIONS)
+        val index = JSONObject().apply {
+            put("version", INDEX_VERSION)
+            put("versions", JSONArray().apply {
+                retained.forEach { item ->
+                    put(JSONObject().put("fileName", item.fileName).put("timestamp", item.timestamp))
+                }
+            })
+        }
+        client.upload(INDEX_FILE_NAME, index.toString())
+        val retainedNames = retained.mapTo(mutableSetOf(), BackupVersion::fileName)
+        (listOf(BackupVersion(versionName, timestamp)) + existing)
+            .distinctBy(BackupVersion::fileName)
+            .filterNot { it.fileName in retainedNames }
+            .forEach { old -> runCatching { client.delete(old.fileName) } }
+
         WebDavStore.update(app) {
             it.copy(savedRevision = state.dirtyRevision, lastVerified = verifiedAt, lastError = null, retryCount = 0)
-        }
-        runCatching {
-            client.listBackups().drop(WebDavBackupEngine.MAX_VERSIONS).forEach(client::delete)
         }
         Outcome(true, verifiedAt)
     }
@@ -60,10 +82,7 @@ internal object WebDavBackupEngine {
     fun listBackups(context: Context): List<BackupVersion> {
         val config = WebDavStore.read(context.applicationContext).config
             ?: throw WebDavClient.WebDavException(WebDavClient.Failure.CONFIG)
-        return WebDavClient(config).listBackups().mapNotNull { name ->
-            name.removePrefix("CountAway-backup-").removeSuffix(".json").toLongOrNull()
-                ?.let { BackupVersion(name, it) }
-        }.sortedByDescending(BackupVersion::timestamp).take(MAX_VERSIONS)
+        return readVersionIndex(WebDavClient(config)).take(MAX_VERSIONS)
     }
 
     /** Downloads the selected remote document and validates it without touching stored events. */
@@ -91,5 +110,29 @@ internal object WebDavBackupEngine {
         }
     }
 
+    private fun readVersionIndex(client: WebDavClient): List<BackupVersion> {
+        val raw = try {
+            client.download(INDEX_FILE_NAME)
+        } catch (error: WebDavClient.WebDavException) {
+            if (error.failure == WebDavClient.Failure.NOT_FOUND) return emptyList()
+            throw error
+        }
+        val root = JSONObject(raw)
+        require(root.optInt("version") == INDEX_VERSION) { "Unsupported WebDAV backup index" }
+        val entries = root.optJSONArray("versions") ?: return emptyList()
+        return buildList {
+            for (index in 0 until entries.length()) {
+                val item = entries.optJSONObject(index) ?: continue
+                val fileName = item.optString("fileName")
+                val timestamp = item.optLong("timestamp", 0L)
+                if (fileName.matches(Regex("CountAway-backup-[0-9]{13}\\.json")) && timestamp > 0L) {
+                    add(BackupVersion(fileName, timestamp))
+                }
+            }
+        }.distinctBy(BackupVersion::fileName).sortedByDescending(BackupVersion::timestamp)
+    }
+
     private const val MAX_VERSIONS = 10
+    private const val INDEX_VERSION = 1
+    private const val INDEX_FILE_NAME = "CountAway-versions.json"
 }
